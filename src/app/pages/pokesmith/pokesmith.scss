@@ -1,6 +1,7 @@
 @use "./live-battle";
 @use "./live-workspace";
 @use "./turn-order";
+@use "./workbench-finish" as finish;
 
 body:has(.smith-app) {
   background: #100e19;
@@ -2404,3 +2405,4 @@ body:has(.smith-app) {
     }
   }
 }
+@include finish.styles;

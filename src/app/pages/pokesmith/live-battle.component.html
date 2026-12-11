@@ -3,6 +3,20 @@
     <button #backButton class="live-back" (click)="close()">Back to analyzer</button>
     <div class="live-app-title">
       <strong>Live matchup</strong><span class="turn-badge">Turn {{ turn() }}</span>
+      <button
+        class="motion-toggle"
+        [attr.aria-label]="animations() ? 'Pause Pokémon animations' : 'Play Pokémon animations'"
+        [attr.title]="animations() ? 'Pause Pokémon animations' : 'Play Pokémon animations'"
+        [attr.aria-pressed]="animations()"
+        (click)="animationPreference.set(!animations())">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          @if (animations()) {
+            <path d="M5 3v10M11 3v10" fill="none" stroke="currentColor" stroke-width="2" />
+          } @else {
+            <path d="m5 3 8 5-8 5z" fill="currentColor" />
+          }
+        </svg>
+      </button>
     </div>
     <div class="live-app-actions">
       <button class="primary-button" [disabled]="!plan()" (click)="usePlan()">Use suggested four</button><button class="secondary-button" (click)="nextTurn()">Next turn</button><button class="text-button" (click)="reset()">Reset</button>
@@ -16,7 +30,7 @@
           <section [class]="'battle-side battle-side-' + side.id" [attr.aria-label]="side.title + ' battle board'">
             <div class="battle-side-title">
               <h2>{{ side.title }}</h2>
-              <span>Active slots · bench · {{ side.id === "enemy" ? "unrevealed" : "reserve" }}</span>
+              <span>{{ side.id === "enemy" ? "Revealed roster" : "Your selected four" }}</span>
             </div>
             <div class="battle-zones">
               @for (zone of zones; track zone.id) {
@@ -42,7 +56,10 @@
                         [attr.data-species]="name"
                         [attr.data-side]="side.id">
                         <div class="battle-card-heading">
-                          <span class="drag-grip" cdkDragHandle [attr.aria-label]="'Drag ' + name" title="Drag to a slot">⠿</span><img [src]="sprite(displayName(side.id, name))" alt="" />
+                          <span class="drag-grip" cdkDragHandle [attr.aria-label]="'Drag ' + name" title="Drag to a slot">⠿</span>
+                          @if (zone.id === "bench" || zone.id === "reserve") {
+                            <img [src]="sprite(displayName(side.id, name))" alt="" />
+                          }
                           <div>
                             <strong>{{ displayName(side.id, name) }}</strong
                             ><small
@@ -53,6 +70,16 @@
                           <button class="card-edit" (click)="edit(side.id, name)" [attr.aria-label]="'Edit live stats for ' + name">Stats</button
                           ><button class="compact-state" (click)="showDetails(side.id, name)" [attr.aria-label]="'Edit battle state for ' + side.title + ' ' + name">⋯</button>
                         </div>
+                        @if ((zone.id === "left" || zone.id === "right") && open()) {
+                          <div class="battle-portrait" [class.mega-portrait]="isMega(side.id, name)">
+                            <app-battle-sprite [name]="displayName(side.id, name)" [back]="side.id === 'own'" [animated]="animations() && state(side.id, name).hp > 0" />
+                            <div class="battle-types" aria-label="Types">
+                              @for (type of setFor(side.id, name).types; track type) {
+                                <span>{{ type }}</span>
+                              }
+                            </div>
+                          </div>
+                        }
                         <label class="card-hp"
                           ><span
                             >HP <output>{{ state(side.id, name).hp }}%</output></span
@@ -104,11 +131,9 @@
             <section class="panel live-actions" aria-labelledby="actions-title">
               <div class="live-heading">
                 <div>
-                  <p class="eyebrow">YOUR NEXT DECISION</p>
                   <h2 id="actions-title">Suggested actions</h2>
                   <p>Recalculated from the active slots, HP, stats, and current field.</p>
                 </div>
-                <span class="analysis-tag">Damage-backed heuristics</span>
               </div>
               @for (plan of advice().plans; track $index; let index = $index) {
                 <details class="live-action-plan" [open]="index === 0">
@@ -155,7 +180,6 @@
             <section class="panel live-order" aria-labelledby="turn-order-title">
               <div class="live-heading">
                 <div>
-                  <p class="eyebrow">WHO MOVES FIRST?</p>
                   <h2 id="turn-order-title">Estimated turn order</h2>
                   <p>Choose moves to include their priority.</p>
                 </div>
@@ -218,7 +242,6 @@
             <section class="panel live-damage" aria-labelledby="live-damage-title">
               <div class="live-heading">
                 <div>
-                  <p class="eyebrow">ACTUAL DAMAGE RANGES</p>
                   <h2 id="live-damage-title">Active matchup calculations</h2>
                   <p>Percentages use the target's maximum HP; KO notes compare its current HP.</p>
                 </div>

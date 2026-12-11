@@ -1,4 +1,4 @@
-import { Component, computed, effect, ElementRef, input, output, signal, TemplateRef, untracked, ViewChild } from "@angular/core"
+import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal, TemplateRef, untracked, ViewChild } from "@angular/core"
 import { NgTemplateOutlet } from "@angular/common"
 import { A11yModule } from "@angular/cdk/a11y"
 import { FormsModule } from "@angular/forms"
@@ -10,6 +10,7 @@ import { BringPlan } from "../../../domain/pokesmith/bring-plan"
 import { ALL_TYPES, SetStats, TeamSet, UsageSummary } from "../../../domain/pokesmith/team-analysis"
 import { currentMegaForm, megaAssumption, megaCalculationSet, megaOptions, megaWeather, selectedMegaForm, setMegaForm } from "../../../domain/pokesmith/mega-evolution"
 import { estimateTurnOrder } from "../../../domain/pokesmith/turn-order"
+import { BattleSpriteComponent } from "./battle-sprite.component"
 import {
   activeNames,
   analyzeLiveBattle,
@@ -28,7 +29,7 @@ import {
   resolveLiveStats
 } from "../../../domain/pokesmith/live-battle"
 
-@Component({ selector: "app-live-battle", imports: [FormsModule, DragDropModule, NgTemplateOutlet, A11yModule], templateUrl: "./live-battle.component.html" })
+@Component({ selector: "app-live-battle", imports: [FormsModule, DragDropModule, NgTemplateOutlet, A11yModule, BattleSpriteComponent], templateUrl: "./live-battle.component.html" })
 export class LiveBattleComponent {
   team = input.required<TeamSet[]>()
   enemies = input.required<TeamSet[]>()
@@ -61,6 +62,10 @@ export class LiveBattleComponent {
   editor = signal<{ side: BattleSide; name: string } | null>(null)
   direction = signal<BattleSide>("own")
   orderMoves = signal<Record<string, string>>({})
+  animationPreference = signal<boolean | null>(null)
+  private reducedMotion = signal(false)
+  private destroyRef = inject(DestroyRef)
+  animations = computed(() => this.animationPreference() ?? !this.reducedMotion())
   readonly sides = [
     { id: "enemy" as const, title: "Opponent", reserve: "Unrevealed / not brought" },
     { id: "own" as const, title: "Your side", reserve: "Not brought" }
@@ -110,6 +115,13 @@ export class LiveBattleComponent {
   turnOrder = computed(() => estimateTurnOrder(this.context(), this.orderMoves()))
 
   constructor() {
+    afterNextRender(() => {
+      const preference = window.matchMedia("(prefers-reduced-motion: reduce)")
+      this.reducedMotion.set(preference.matches)
+      const update = () => this.reducedMotion.set(preference.matches)
+      preference.addEventListener("change", update)
+      this.destroyRef.onDestroy(() => preference.removeEventListener("change", update))
+    })
     effect(() => {
       if (this.open())
         untracked(() => {

@@ -1,8 +1,7 @@
 <div class="smith-app" [class.live-mode]="tab() === 'live'">
   <header class="topbar" [attr.inert]="tab() === 'live' ? '' : null" [attr.aria-hidden]="tab() === 'live' ? true : null">
     <a class="brand" routerLink="/" aria-label="Pokesmith home"
-      ><span class="brand-mark" aria-hidden="true">P<span>✦</span></span
-      ><span>poké<span class="brand-light">smith</span><small>YOUR VGC WORKBENCH</small></span></a
+      ><span class="brand-mark" aria-hidden="true">P</span><span>poké<span class="brand-light">smith</span><small>VGC WORKBENCH</small></span></a
     >
     <nav aria-label="Main navigation">
       <a class="active" routerLink="/">Team analyzer</a><a routerLink="/one-vs-one">Damage calculator <span aria-hidden="true">↗</span></a>
@@ -13,16 +12,8 @@
   <main class="workbench" [attr.role]="tab() === 'live' ? 'none' : null">
     <section class="intro" [attr.inert]="tab() === 'live' ? '' : null" [attr.aria-hidden]="tab() === 'live' ? true : null">
       <div>
-        <p class="eyebrow">KNOW YOUR TEAM. FIND YOUR EDGE.</p>
-        <h1>Every matchup,<br /><span>at a glance.</span></h1>
-        <p class="lede">
-          Bring your Showdown team. Discover what you resist,<br class="desktop-break" />
-          where you’re vulnerable, and what your moves can hit.
-        </p>
-      </div>
-      <div class="intro-art" aria-hidden="true">
-        <div class="orbit"></div>
-        <img [src]="sprite('Gengar')" alt="" /><span class="art-note"><i></i> BUILT FOR TEAM PREP</span>
+        <h1>Team workbench</h1>
+        <p class="lede">Import a team, check your coverage, and prepare for the matchup.</p>
       </div>
     </section>
 
@@ -58,9 +49,7 @@
       <section class="analysis-area" aria-label="Team analysis">
         @if (!team().length) {
           <div class="empty-state panel">
-            <span class="empty-symbol" aria-hidden="true">✦</span>
-            <p class="eyebrow">YOUR NEXT GOOD DECISION STARTS HERE</p>
-            <h2>Meet your team’s<br />strengths and blind spots.</h2>
+            <h2>Start with your team</h2>
             <p>Paste up to six Pokémon to get a complete defensive overview and coverage from the moves they actually know.</p>
             <button class="secondary-button" (click)="example()">Explore an example team <span aria-hidden="true">→</span></button>
             <div class="empty-features">
