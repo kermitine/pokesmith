@@ -1,6 +1,7 @@
 import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal, TemplateRef, untracked, ViewChild } from "@angular/core"
 import { DecimalPipe, NgTemplateOutlet } from "@angular/common"
 import { A11yModule } from "@angular/cdk/a11y"
+import { CdkScrollable } from "@angular/cdk/scrolling"
 import { FormsModule } from "@angular/forms"
 import { CdkDragDrop, DragDropModule } from "@angular/cdk/drag-drop"
 import { getMoveData } from "@data/move-data"
@@ -12,7 +13,6 @@ import { ALL_TYPES, defense, Matchup, moveMultiplier, SetStats, TeamSet, UsageSu
 import { currentMegaForm, megaAssumption, megaCalculationSet, megaOptions, megaWeather, selectedMegaForm, setMegaForm } from "../../../domain/pokesmith/mega-evolution"
 import { estimateTurnOrder } from "../../../domain/pokesmith/turn-order"
 import { BattleSpriteComponent } from "./battle-sprite.component"
-import { CompactMatchupsDirective } from "./compact-matchups.directive"
 import {
   activeNames,
   analyzeLiveBattle,
@@ -38,7 +38,7 @@ import {
 
 type LiveDamageGroup = { side: BattleSide; attacker: string; move: string; spread: boolean; rows: LiveDamage[] }
 
-@Component({ selector: "app-live-battle", imports: [FormsModule, DragDropModule, NgTemplateOutlet, DecimalPipe, A11yModule, BattleSpriteComponent, CompactMatchupsDirective], templateUrl: "./live-battle.component.html" })
+@Component({ selector: "app-live-battle", imports: [FormsModule, DragDropModule, CdkScrollable, NgTemplateOutlet, DecimalPipe, A11yModule, BattleSpriteComponent], templateUrl: "./live-battle.component.html" })
 export class LiveBattleComponent {
   team = input.required<TeamSet[]>()
   enemies = input.required<TeamSet[]>()
@@ -255,6 +255,14 @@ export class LiveBattleComponent {
   }
   setFor(side: BattleSide, name: string): TeamSet {
     return megaCalculationSet(this.originalSet(side, name), this.state(side, name))
+  }
+  activeMatchups(side: BattleSide) {
+    return [...this.cards(side, "left"), ...this.cards(side, "right")].map(name => ({
+      name,
+      displayName: this.displayName(side, name),
+      defense: this.defenseProfile(side, name),
+      coverage: this.coverageProfile(side, name)
+    }))
   }
   defenseProfile(side: BattleSide, name: string): { weaknesses: Matchup[]; resistances: Matchup[]; immunities: Matchup[] } {
     const state = this.state(side, name)

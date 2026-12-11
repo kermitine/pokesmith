@@ -188,10 +188,10 @@
       background: #181b21;
       border: 1px solid #343943;
       border-radius: 6px;
-      padding: 12px;
+      padding: 8px 12px;
     }
     .live-shell .battle-side-title {
-      padding-bottom: 9px;
+      padding-bottom: 4px;
       border-bottom: 1px solid #343943;
     }
     .live-shell .battle-side-title h2 {
@@ -218,7 +218,7 @@
       background: transparent;
       border: 0;
       border-radius: 0;
-      padding: 4px;
+      padding: 2px 4px;
     }
     .live-shell .battle-zone h3,
     .live-shell .battle-zone h3 small {
@@ -233,7 +233,7 @@
       min-height: 0;
     }
     .live-shell .battle-zone h3 {
-      margin-bottom: 4px;
+      margin-bottom: 2px;
     }
     .live-shell .battle-card {
       background: #20242c;
@@ -290,10 +290,9 @@
       background: #563d73;
     }
     .live-shell .battle-portrait {
-      flex: 1 0 52%;
-      min-height: 0;
+      flex: 0 0 clamp(60px, 16.67dvh, 232px);
       position: relative;
-      margin: 2px 0;
+      margin: auto 0;
       isolation: isolate;
     }
     .live-shell .battle-portrait::before {
@@ -377,132 +376,65 @@
     .live-shell .card-hp input[type="range"].hp-low::-webkit-slider-runnable-track {
       background: linear-gradient(to right, #d39687 var(--hp-value), #11151b var(--hp-value));
     }
-    .live-shell .compact-matchups {
-      --type-icon-size: 18px;
-      --type-label-width: 72px;
-      --type-label-size: 11px;
-      min-height: 0;
-      margin: 3px 0;
-      position: relative;
-      overflow: clip;
-    }
-    .live-shell .compact-matchups .card-matchups {
-      display: grid;
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-      margin: 0;
-    }
-    // Keep the full layout in flow to preserve the portrait's space.
-    .live-shell .compact-matchups.matchups-overflow .card-matchups {
-      visibility: hidden;
-    }
-    .live-shell .compact-matchups .card-matchup-row {
-      grid-template-columns: var(--type-label-width) minmax(0, 1fr);
-      gap: 4px;
-      align-items: start;
-    }
-    .live-shell .compact-matchups .card-matchup-row > strong {
-      color: #ccd3e0;
-      font-size: var(--type-label-size);
-      line-height: var(--type-icon-size);
-      padding: 0;
-      text-transform: none;
-    }
-    .live-shell .compact-matchups .card-matchup-types {
-      gap: 2px;
-    }
-    .live-shell .compact-matchups .card-coverage {
-      gap: 2px;
-    }
-    .live-shell .compact-matchups .card-matchup-type {
-      flex: 0 0 var(--type-icon-size);
-      border: 0;
-      padding: 0;
-      background: transparent;
-    }
-    .live-shell .compact-matchups img {
-      display: block;
-      width: 100%;
-      height: var(--type-icon-size);
-      object-fit: contain;
-    }
-    .live-shell .compact-matchups .card-matchup-empty {
-      color: #aab3c1;
-      font-size: var(--type-label-size);
-      line-height: var(--type-icon-size);
-      padding: 0;
-    }
-    .live-shell .matchup-preview {
-      position: absolute;
-      inset: 0;
-      container: matchup-preview / size;
-    }
-    .live-shell .matchup-preview-button {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      gap: 3px;
-      width: 100%;
-      height: 100%;
-      padding: 2px 5px;
-      border: 1px solid #434a59;
-      border-radius: 4px;
-      background: #252a33;
-      color: var(--text);
-      font-size: var(--type-label-size);
-      line-height: 1.2;
-      text-align: start;
-    }
-    .live-shell .matchup-preview-button:hover {
-      border-color: var(--accent);
-    }
-    .live-shell .matchup-preview-button:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: -2px;
-    }
-    .live-shell .matchup-preview-action {
-      display: flex;
-      justify-content: space-between;
-      color: var(--accent);
-      font-weight: 600;
-    }
-    .live-shell .matchup-preview-content {
-      display: none;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 6px;
-    }
-    .live-shell .matchup-preview-content strong,
-    .live-shell .matchup-preview-target {
-      display: block;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .live-shell .matchup-preview-content strong {
-      margin-bottom: 2px;
-      color: #ccd3e0;
-    }
-    .live-shell .matchup-preview-types {
-      display: flex;
-      gap: 2px;
-    }
-    .live-shell .matchup-preview-types img {
-      flex: 0 0 14px;
-      width: 14px;
-      height: 14px;
-    }
-    @container matchup-preview (min-height: 43px) and (min-width: 145px) {
-      .live-shell .matchup-preview-content {
-        display: grid;
+    .live-shell .battle-matchup-table {
+      table-layout: fixed;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      border-collapse: separate;
+      border-spacing: 0;
+      background: #20242c;
+
+      th,
+      td {
+        padding: 2px 7px;
+        border: 0;
+        border-top: 1px solid var(--line);
+        font-size: 11px;
+        line-height: 1.35;
+        text-align: start;
+        vertical-align: top;
+        overflow-wrap: anywhere;
       }
-    }
-    @container matchup-preview (height < 55px) {
-      .live-shell .matchup-preview-target:nth-of-type(n + 2) {
-        display: none;
+      th:first-child {
+        width: 110px;
+        min-width: 0;
       }
-    }
-    @container matchup-preview (height < 68px) {
-      .live-shell .matchup-preview-target:nth-of-type(n + 3) {
-        display: none;
+      thead th {
+        border-top: 0;
+        background: transparent;
+        color: var(--text);
+        font-weight: 600;
+      }
+      thead th:first-child,
+      tbody th {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .battle-matchup-types,
+      .card-coverage-list {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 2px 4px;
+      }
+      .battle-matchup-types img {
+        width: 17px;
+        height: 17px;
+        object-fit: contain;
+      }
+      .card-coverage-list,
+      .card-matchup-empty {
+        padding: 0;
+        font-size: inherit;
+        line-height: inherit;
+      }
+      .card-coverage-list li {
+        padding-inline: 4px;
+        border-radius: 3px;
+        background: #2c313b;
+      }
+      .card-matchup-empty {
+        color: var(--muted);
       }
     }
     .live-shell .live-state-editor .card-matchup-row {
@@ -702,23 +634,12 @@
         gap: 6px;
       }
       .live-shell .battle-portrait {
-        flex-basis: 46%;
-      }
-      .live-shell .compact-matchups .card-matchups {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        column-gap: 5px;
-      }
-      .live-shell .compact-matchups .card-defenses .card-matchup-row {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 2px;
-      }
-      .live-shell .compact-matchups .card-matchup-row > strong {
-        line-height: 1.25;
+        flex-basis: clamp(64px, 9.6dvh, 120px);
       }
       .live-shell .battle-zones,
       .live-shell .battle-side-own .battle-zones {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-rows: minmax(0, 1fr) auto auto;
+        grid-template-rows: auto auto auto;
         gap: 3px;
       }
       .live-shell :is(.battle-side-own, .battle-side-enemy) .zone-left {
@@ -822,8 +743,11 @@
       .live-shell .battle-card-heading small {
         display: none;
       }
-      .live-shell .battle-portrait {
-        margin: 0;
+      .live-shell .battle-matchup-table :is(th, td) {
+        padding-inline: 4px;
+      }
+      .live-shell .battle-matchup-table th:first-child {
+        width: 86px;
       }
       .live-shell .card-hp {
         flex-direction: row;
@@ -860,20 +784,11 @@
         width: 12px;
         height: 19px;
       }
-      .live-shell .compact-matchups {
-        --type-icon-size: 17px;
-        --type-label-size: 10px;
-      }
       .live-shell .live-mobile-nav button {
         font-size: 11px;
       }
     }
     @media (max-height: 720px) {
-      .live-shell .compact-matchups {
-        --type-icon-size: 17px;
-        --type-label-width: 66px;
-        --type-label-size: 10px;
-      }
       .live-shell .battle-side {
         padding: 4px 6px;
         gap: 3px;
@@ -910,12 +825,9 @@
         height: 16px;
       }
     }
-    @media (max-height: 660px) and (max-width: 720px) and (orientation: portrait), (max-height: 435px) {
-      .live-shell .live-board .compact-matchups {
-        display: none;
-      }
-      .live-shell .live-board .card-hp {
-        margin-top: 0;
+    @media (max-height: 660px) and (max-width: 720px) and (orientation: portrait) {
+      .live-shell .battle-portrait {
+        flex-basis: clamp(64px, 13.4dvh, 90px);
       }
     }
     @media (max-height: 680px) and (max-width: 600px) and (orientation: portrait) {
@@ -982,6 +894,9 @@
       .live-shell .live-app-actions button {
         padding: 4px 7px;
         font-size: 11px;
+      }
+      .live-shell .battle-portrait {
+        flex-basis: clamp(48px, 15.65dvh, 78px);
       }
       .live-shell .live-layout {
         padding-bottom: 3px;

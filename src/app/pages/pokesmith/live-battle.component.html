@@ -24,7 +24,7 @@
   </header>
   <div class="live-notice" role="status" [attr.title]="message()">{{ message() || "Drag cards to position them. Drag the HP bars to update damage and advice." }}</div>
   <div class="live-layout" [attr.inert]="detail() || editor() ? '' : null" [attr.aria-hidden]="detail() || editor() ? true : null">
-    <section class="live-stage" aria-label="Battle board">
+    <section class="live-stage" cdkScrollable tabindex="0" aria-label="Battle board">
       <div class="live-board" cdkDropListGroup>
         @for (side of sides; track side.id) {
           <section [class]="'battle-side battle-side-' + side.id" [attr.aria-label]="side.title + ' battle board'">
@@ -32,6 +32,9 @@
               <h2>{{ side.title }}</h2>
               <span>{{ side.id === "enemy" ? "Revealed roster" : "Your selected four" }}</span>
             </div>
+            @if (side.id === "enemy") {
+              <ng-container *ngTemplateOutlet="sideMatchupTable; context: { $implicit: side.id }" />
+            }
             <div class="battle-zones">
               @for (zone of zones; track zone.id) {
                 @let members = cards(side.id, zone.id);
@@ -78,9 +81,6 @@
                             <app-battle-sprite [name]="displayName(side.id, name)" [back]="side.id === 'own'" [animated]="animations() && state(side.id, name).hp > 0" />
                           </div>
                         }
-                        @if (zone.id === "left" || zone.id === "right") {
-                          <ng-container *ngTemplateOutlet="matchups; context: { side: side.id, name, compact: true }" />
-                        }
                         <label class="card-hp"
                           ><span
                             >HP <output>{{ state(side.id, name).hp | number: "1.0-0" }}%</output></span
@@ -118,6 +118,9 @@
                 </div>
               }
             </div>
+            @if (side.id === "own") {
+              <ng-container *ngTemplateOutlet="sideMatchupTable; context: { $implicit: side.id }" />
+            }
           </section>
         }
       </div>
@@ -479,7 +482,7 @@
             <option value="reserve">{{ selected.side === "own" ? "Not brought" : "Unrevealed / not brought" }}</option>
           </select></label
         >
-        <ng-container *ngTemplateOutlet="matchups; context: { side: selected.side, name: selected.name, compact: false }" />
+        <ng-container *ngTemplateOutlet="matchups; context: { side: selected.side, name: selected.name }" />
         <ng-container *ngTemplateOutlet="megaControl; context: { side: selected.side, name: selected.name }" />
         <ng-container *ngTemplateOutlet="stateControl; context: { side: selected.side, name: selected.name }" />
         <button class="secondary-button" (click)="edit(selected.side, selected.name)">Edit stats & investment</button>
@@ -563,92 +566,89 @@
     </div>
   }
 </ng-template>
-<ng-template #matchups let-side="side" let-name="name" let-compact="compact">
+<ng-template #sideMatchupTable let-side>
+  @let matchups = activeMatchups(side);
+  @if (matchups.length) {
+    <table class="battle-matchup-table" [attr.aria-label]="sideTitle(side) + ' active matchups'">
+      <thead>
+        <tr>
+          <th scope="col">Matchups</th>
+          @for (member of matchups; track member.name) {
+            <th scope="col">{{ member.displayName }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of matchupRows; track row.key) {
+          <tr>
+            <th scope="row">{{ row.label }}</th>
+            @for (member of matchups; track member.name) {
+              <td>
+                <div class="battle-matchup-types">
+                  @for (entry of member.defense[row.key]; track entry.type) {
+                    @let label = entry.multiplier === 0 ? "Immune to " + entry.type : entry.type + " ×" + entry.multiplier;
+                    <img [src]="'assets/sprites/types/' + entry.type.toLowerCase() + '.png'" [alt]="label" [title]="label" draggable="false" />
+                  } @empty {
+                    <span class="card-matchup-empty">None</span>
+                  }
+                </div>
+              </td>
+            }
+          </tr>
+        }
+        <tr>
+          <th scope="row">Super effective</th>
+          @for (member of matchups; track member.name) {
+            <td [attr.title]="member.coverage.estimated ? 'Set includes estimated details' : null">
+              <ng-container *ngTemplateOutlet="coverageTargets; context: { $implicit: member.coverage }" />
+            </td>
+          }
+        </tr>
+      </tbody>
+    </table>
+  }
+</ng-template>
+<ng-template #coverageTargets let-coverage>
+  @if (coverage.targets.length) {
+    <ul class="card-coverage-list" role="list">
+      @for (target of coverage.targets; track target) {
+        <li>{{ target }}</li>
+      }
+    </ul>
+  } @else {
+    <span class="card-matchup-empty">{{ coverage.emptyLabel }}</span>
+  }
+</ng-template>
+<ng-template #matchups let-side="side" let-name="name">
   @let defensiveTypes = defenseProfile(side, name);
   @let coverage = coverageProfile(side, name);
-  @let pokemon = displayName(side, name);
-  <ng-template #fullMatchups>
-    <div class="card-matchups" role="group" [attr.aria-label]="'Type matchups for ' + pokemon">
-      <div class="card-defenses">
-        @for (row of matchupRows; track row.key) {
-          @if (row.key !== "immunities" || defensiveTypes[row.key].length) {
-            <div class="card-matchup-row">
-              <strong>{{ row.label }}</strong>
-              <div class="card-matchup-types">
-                @for (entry of defensiveTypes[row.key]; track entry.type) {
-                  <span class="card-matchup-type" [title]="entry.multiplier === 0 ? 'Immune to ' + entry.type : entry.type + ' ×' + entry.multiplier">
-                    @if (compact) {
-                      <img [src]="'assets/sprites/types/' + entry.type.toLowerCase() + '.png'" [alt]="entry.type + ' ×' + entry.multiplier" draggable="false" />
-                    } @else {
-                      <i [class]="typeBadge(entry.type)">{{ entry.type }}</i>
-                      @if (entry.multiplier !== 0) {
-                        <small>×{{ entry.multiplier }}</small>
-                      }
-                    }
-                  </span>
-                } @empty {
-                  <span class="card-matchup-empty">None</span>
-                }
-              </div>
-            </div>
-          }
-        }
-      </div>
-      <div class="card-matchup-row card-coverage">
-        <strong [attr.title]="coverage.estimated ? 'Set includes estimated details' : null">Super effective</strong>
-        @if (coverage.targets.length) {
-          <ul class="card-coverage-list" role="list">
-            @for (target of coverage.targets; track target) {
-              <li>{{ target }}</li>
-            }
-          </ul>
-        } @else {
-          <span class="card-matchup-empty">{{ coverage.emptyLabel }}</span>
-        }
-      </div>
-    </div>
-  </ng-template>
-  @if (compact) {
-    <div class="compact-matchups" appCompactMatchups #preview="compactMatchups">
-      <ng-container *ngTemplateOutlet="fullMatchups" />
-      @if (preview.overflowing()) {
-        <div class="matchup-preview">
-          <button
-            type="button"
-            class="matchup-preview-button"
-            [attr.aria-label]="'All matchups for ' + pokemon"
-            (pointerdown)="$event.stopPropagation()"
-            (mousedown)="$event.stopPropagation()"
-            (touchstart)="$event.stopPropagation()"
-            (click)="showDetails(side, name)">
-            <span class="matchup-preview-content">
-              <span>
-                <strong>Weaknesses</strong>
-                <span class="matchup-preview-types">
-                  @for (entry of defensiveTypes.weaknesses.slice(0, 4); track entry.type) {
-                    <img [src]="'assets/sprites/types/' + entry.type.toLowerCase() + '.png'" [alt]="entry.type + ' ×' + entry.multiplier" draggable="false" />
-                  } @empty {
-                    None
+  <div class="card-matchups" role="group" [attr.aria-label]="'Type matchups for ' + displayName(side, name)">
+    <div class="card-defenses">
+      @for (row of matchupRows; track row.key) {
+        @if (row.key !== "immunities" || defensiveTypes[row.key].length) {
+          <div class="card-matchup-row">
+            <strong>{{ row.label }}</strong>
+            <div class="card-matchup-types">
+              @for (entry of defensiveTypes[row.key]; track entry.type) {
+                <span class="card-matchup-type" [title]="entry.multiplier === 0 ? 'Immune to ' + entry.type : entry.type + ' ×' + entry.multiplier">
+                  <i [class]="typeBadge(entry.type)">{{ entry.type }}</i>
+                  @if (entry.multiplier !== 0) {
+                    <small>×{{ entry.multiplier }}</small>
                   }
                 </span>
-              </span>
-              <span>
-                <strong>Super effective</strong>
-                @for (target of coverage.targets.slice(0, 3); track target) {
-                  <span class="matchup-preview-target" [title]="target">{{ target }}</span>
-                } @empty {
-                  <span class="matchup-preview-target">{{ coverage.emptyLabel }}</span>
-                }
-              </span>
-            </span>
-            <span class="matchup-preview-action">All matchups <span aria-hidden="true">›</span></span>
-          </button>
-        </div>
+              } @empty {
+                <span class="card-matchup-empty">None</span>
+              }
+            </div>
+          </div>
+        }
       }
     </div>
-  } @else {
-    <ng-container *ngTemplateOutlet="fullMatchups" />
-  }
+    <div class="card-matchup-row card-coverage">
+      <strong [attr.title]="coverage.estimated ? 'Set includes estimated details' : null">Super effective</strong>
+      <ng-container *ngTemplateOutlet="coverageTargets; context: { $implicit: coverage }" />
+    </div>
+  </div>
 </ng-template>
 <ng-template #stateControl let-side="side" let-name="name">
   <div class="card-state-controls">
