@@ -461,6 +461,7 @@
               [team]="team()"
               [enemies]="enemies()"
               [usage]="usage()"
+              [champions]="selectedFormatCategory() === 'in_game' || selectedFormat().includes('champions')"
               [plan]="recommendations().plans[0]"
               [opponentTemplate]="opponentsTemplate"
               [setsTemplate]="setsTemplate"

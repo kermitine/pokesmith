@@ -9501,9 +9501,8 @@ export const POKEMON_DATA = {
       spe: 67
     },
     weightKg: 570,
-    abilities: ["Flash Fire"],
-    group: "Regular",
-    unreleased: true
+    abilities: ["Water Compaction"],
+    group: "Regular"
   },
   regigigas: {
     name: "Regigigas",

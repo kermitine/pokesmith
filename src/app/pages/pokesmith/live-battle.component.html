@@ -64,7 +64,7 @@
                             <strong>{{ displayName(side.id, name) }}</strong
                             ><small
                               >{{ state(side.id, name).hp === 0 ? "Fainted" : state(side.id, name).status || (zone.id === "reserve" ? (side.id === "enemy" ? "Unrevealed" : "Reserve") : "Ready")
-                              }}{{ state(side.id, name).tera ? " · Tera" : "" }}</small
+                              }}{{ !champions() && state(side.id, name).tera ? " · Tera" : "" }}</small
                             >
                           </div>
                           <button class="card-edit" (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()" (click)="edit(side.id, name)" [attr.aria-label]="'Edit live stats for ' + name">Stats</button
@@ -115,7 +115,7 @@
                         </div>
                         <label class="card-hp"
                           ><span
-                            >HP <output>{{ state(side.id, name).hp }}%</output></span
+                            >HP <output>{{ state(side.id, name).hp | number: "1.0-0" }}%</output></span
                           ><input
                             type="range"
                             min="0"
@@ -129,7 +129,7 @@
                             [style.--hp-value]="state(side.id, name).hp + '%'"
                             [class.hp-low]="state(side.id, name).hp <= 30"
                             [ngModel]="state(side.id, name).hp"
-                            (ngModelChange)="setState(side.id, name, { hp: $event })"
+                            (ngModelChange)="setState(side.id, name, { hp: $event, exactHp: undefined })"
                         /></label>
                         <ng-container *ngTemplateOutlet="megaControl; context: { side: side.id, name }" />
                         <div class="card-controls">
@@ -168,7 +168,7 @@
               <div class="live-heading">
                 <div>
                   <h2 id="actions-title">Suggested actions</h2>
-                  <p>Recalculated from the active slots, HP, stats, and current field.</p>
+                  <p>Ranked against plausible replies using the current HP, field, and Speed order.</p>
                 </div>
               </div>
               @for (plan of advice().plans; track $index; let index = $index) {
@@ -186,7 +186,7 @@
                       <article>
                         <span class="action-kind">{{ action.kind }}</span>
                         <h3>{{ displayName("own", action.actor) }} · {{ action.label }}</h3>
-                        <b>{{ action.kind === "switch" ? "Bring in: " : "Target: " }}{{ displayName(action.kind === "switch" ? "own" : "enemy", action.target) }}</b>
+                        <b>{{ action.kind === "switch" ? "Bring in: " : "Target: " }}{{ displayName(action.kind === "switch" || action.label === "Helping Hand" ? "own" : "enemy", action.target) }}</b>
                         <p>{{ action.reason }}</p>
                       </article>
                     }
@@ -195,6 +195,29 @@
                 </details>
               } @empty {
                 <p class="live-empty" role="status">Place your active Pokémon and at least one revealed opponent into the active slots to calculate damage and suggest actions. Fainted members cannot act.</p>
+              }
+              @if (advice().opponentPlans.length) {
+                <section class="potential-moves" aria-labelledby="opponent-replies-title">
+                  <div class="live-heading">
+                    <div>
+                      <h3 id="opponent-replies-title">What they might do</h3>
+                      <p>Plausible replies for the current turn. Usage helps identify moves they may carry.</p>
+                    </div>
+                  </div>
+                  @for (reply of advice().opponentPlans; track $index) {
+                    <details class="live-action-plan" [open]="$first">
+                      <summary><span>{{ reply.note }}</span></summary>
+                      <div class="action-pair">
+                        @for (action of reply.actions; track action.actor) {
+                          <article>
+                            <h3>{{ displayName("enemy", action.actor) }} · {{ action.label }}</h3>
+                            <p>{{ action.reason }}</p>
+                          </article>
+                        }
+                      </div>
+                    </details>
+                  }
+                </section>
               }
               <section class="potential-moves" aria-labelledby="potential-moves-title">
                 <div class="live-heading">
@@ -210,11 +233,11 @@
                       <ul>
                         @for (move of opponent.moves; track move.name) {
                           <li>
-                            <span class="potential-move-name"><b>{{ move.name }}</b><small>{{ move.category }}</small></span>
+                            <span class="potential-move-name"><b>{{ move.name }}</b><small>{{ move.alternative ? "Common alternative" : move.category }}</small></span>
                             @if (move.hits.length) {
                               <span class="potential-move-hits">
-                                @for (hit of move.hits; track hit.target) {
-                                  <span [class.damage-immune]="hit.max === 0">{{ displayName("own", hit.target) }} {{ hit.minPercent.toFixed(0) }}–{{ hit.maxPercent.toFixed(0) }}%{{ hit.max === 0 ? " · blocked" : "" }}</span>
+                                @for (hit of move.hits; track hit.targetSide + hit.target) {
+                                  <span [class.damage-immune]="hit.max === 0">{{ damageTarget(hit) }} {{ hit.minPercent.toFixed(0) }}–{{ hit.maxPercent.toFixed(0) }}%{{ hit.max === 0 && hit.note ? " · " + hit.note : "" }}</span>
                                 }
                               </span>
                             } @else {
@@ -230,12 +253,9 @@
                 } @empty {
                   <p class="live-empty">Reveal an opponent and place it in an active slot to see its potential moves.</p>
                 }
-                <p class="potential-moves-note">Usage estimates are possible sets, not a prediction of the move they will choose. Damage ranges assume the move connects and the current field stays in place.</p>
+                <p class="potential-moves-note">Damage ranges assume the move connects under the recorded field conditions.</p>
               </section>
-              <p class="live-hint">
-                Suggestions rank the recorded options, without predicting the opponent's next move or searching a full battle tree. Damage ranges assume the move connects; crits, random effects, and unrecorded state can change outcomes. A suggested
-                action is not executed automatically.
-              </p>
+              <p class="live-hint">Replies and suggested actions depend on the recorded sets. Damage rolls, surprise moves, and unrecorded effects can change the outcome.</p>
               @if (advice().warnings.length) {
                 <details class="live-assumptions">
                   <summary>{{ advice().warnings.length }} set & calculation assumptions</summary>
@@ -324,10 +344,10 @@
               @for (group of damageGroups(); track group.attacker + group.move) {
                 @if (group.spread && group.rows.length > 1) {
                   <div class="spread-hit-summary">
-                    <strong>{{ displayName(group.side, group.attacker) }} · {{ group.move }} hits both active targets</strong>
+                    <strong>{{ displayName(group.side, group.attacker) }} · {{ group.move }} · spread damage</strong>
                     <div>
-                      @for (row of group.rows; track row.target) {
-                        <span>{{ displayName(row.side === "own" ? "enemy" : "own", row.target) }} <b>{{ row.minPercent.toFixed(1) }}–{{ row.maxPercent.toFixed(1) }}%</b>{{ row.max === 0 ? " · blocked" : "" }}</span>
+                      @for (row of group.rows; track row.targetSide + row.target) {
+                        <span>{{ damageTarget(row) }} <b>{{ row.minPercent.toFixed(1) }}–{{ row.maxPercent.toFixed(1) }}%</b>{{ row.max === 0 && row.note ? " · " + row.note : "" }}</span>
                       }
                     </div>
                   </div>
@@ -350,9 +370,9 @@
                           <strong>{{ displayName(row.side, row.attacker) }}</strong
                           ><span>{{ row.move }}</span>
                         </th>
-                        <td>{{ displayName(row.side === "own" ? "enemy" : "own", row.target) }}</td>
+                        <td>{{ damageTarget(row) }}</td>
                         <td>
-                          <b>{{ row.minPercent.toFixed(1) }}–{{ row.maxPercent.toFixed(1) }}%</b><small>{{ row.min }}–{{ row.max }} HP · {{ row.targetHp }} HP remaining</small>
+                          <b>{{ row.minPercent.toFixed(1) }}–{{ row.maxPercent.toFixed(1) }}%</b><small>{{ row.min }}–{{ row.max }} HP · {{ row.targetHp }} HP remaining{{ row.hitCount ? " · " + row.hitCount : "" }}</small>
                         </td>
                         <td>
                           <span>Spe {{ row.speed }} vs {{ row.targetSpeed }} · priority {{ row.priority > 0 ? "+" + row.priority : row.priority }}</span
@@ -499,7 +519,10 @@
                 }
               </select></label
             ><label class="wide-stat">{{ statSystem === "sp" ? "SPs" : "EVs" }} · HP/Atk/Def/SpA/SpD/Spe<input aria-label="Live stat investment values" [(ngModel)]="statInvestment" /></label
-            ><label class="wide-stat">IVs · HP/Atk/Def/SpA/SpD/Spe<input aria-label="Live stat IV values" [(ngModel)]="statIvs" /></label>
+            >
+            @if (statSystem === "ev") {
+              <label class="wide-stat">IVs · HP/Atk/Def/SpA/SpD/Spe<input aria-label="Live stat IV values" [(ngModel)]="statIvs" /></label>
+            }
           </div>
           <button class="secondary-button" (click)="saveStats()">Apply live stats</button>
           <p class="live-hint">These overrides apply to this battle session. Known moves, abilities, and items can be edited in the opposing movesets panel.</p>
@@ -543,6 +566,9 @@
 </ng-template>
 <ng-template #stateControl let-side="side" let-name="name">
   <div class="card-state-controls">
+    <label>Exact HP (optional)
+      <input type="number" min="0" [max]="maxHp(side, name)" [placeholder]="'Max ' + maxHp(side, name)" [ngModel]="state(side, name).exactHp ?? null" (ngModelChange)="setExactHp(side, name, $event)" />
+    </label>
     <label
       >Status<select [attr.aria-label]="sideTitle(side) + ' ' + name + ' status'" [ngModel]="state(side, name).status" (ngModelChange)="setState(side, name, { status: $event })">
         @for (status of statuses; track status.value) {
@@ -555,12 +581,19 @@
         ><input
           type="checkbox"
           [attr.aria-label]="sideTitle(side) + ' ' + name + ' Terastallized'"
-          [disabled]="isMega(side, name) || !(state(side, name).teraType || setFor(side, name).teraType)"
-          [checked]="state(side, name).tera"
+          [disabled]="champions() || isMega(side, name) || !(state(side, name).teraType || setFor(side, name).teraType)"
+          [checked]="!champions() && state(side, name).tera"
           (change)="setState(side, name, { tera: $any($event.target).checked })" />Tera {{ state(side, name).teraType || setFor(side, name).teraType || "(set type in Stats)" }}</label
       ><label><input type="checkbox" [checked]="state(side, name).protected" (change)="setState(side, name, { protected: $any($event.target).checked })" />Protected this turn</label
       ><label><input type="checkbox" [checked]="state(side, name).fresh" (change)="setState(side, name, { fresh: $any($event.target).checked })" />Entry turn (Fake Out)</label
       ><label><input type="checkbox" [checked]="state(side, name).abilityActive" (change)="setState(side, name, { abilityActive: $any($event.target).checked })" />Conditional ability active</label>
+      <label><input type="checkbox" [checked]="state(side, name).helpingHand || false" (change)="setState(side, name, { helpingHand: $any($event.target).checked })" />Helping Hand this turn</label>
+      @if (champions() && (setFor(side, name).ability === "Flash Fire" || originalSet(side, name).species === "Heatran" || originalSet(side, name).species === "Heatran-Mega" || state(side, name).fireBoost)) {
+        <label><input type="checkbox" [checked]="state(side, name).fireBoost || false" (change)="setState(side, name, { fireBoost: $any($event.target).checked })" />Fire Boost from Flash Fire</label>
+      }
+      @if (setFor(side, name).moves.includes("Stomping Tantrum") || setFor(side, name).moves.includes("Temper Flare")) {
+        <label><input type="checkbox" [checked]="state(side, name).lastMoveFailed || false" (change)="setState(side, name, { lastMoveFailed: $any($event.target).checked })" />Previous move failed</label>
+      }
       <label><input type="checkbox" [checked]="state(side, name).trapped || false" (change)="setState(side, name, { trapped: $any($event.target).checked })" />Trapped by a recorded effect</label>
       <label><input type="checkbox" [disabled]="isMega(side, name)" [checked]="!isMega(side, name) && (state(side, name).itemGone || false)" (change)="setState(side, name, { itemGone: $any($event.target).checked })" />Item consumed / removed</label>
     </div>

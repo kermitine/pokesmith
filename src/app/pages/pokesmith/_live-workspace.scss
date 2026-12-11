@@ -89,12 +89,19 @@ body:has(.smith-app.live-mode) {
   }
   .live-shell .live-board {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(290px, 1fr));
     height: 100%;
     gap: 12px;
     margin: 0;
     min-height: 0;
     overflow: auto;
+  }
+  .live-shell .battle-side-enemy {
+    margin-inline-start: 9%;
+  }
+  .live-shell .battle-side-own {
+    margin-inline-end: 9%;
   }
   .live-shell .battle-side {
     display: grid;
@@ -117,7 +124,8 @@ body:has(.smith-app.live-mode) {
   }
   .live-shell .battle-zones {
     min-height: 0;
-    grid-template-rows: minmax(235px, 1.7fr) minmax(110px, 0.75fr) minmax(90px, 0.55fr);
+    grid-template-columns: minmax(120px, 0.9fr) repeat(2, minmax(0, 1fr));
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
     align-items: stretch;
     gap: 9px;
   }
@@ -149,13 +157,41 @@ body:has(.smith-app.live-mode) {
   }
   .live-shell .zone-left,
   .live-shell .zone-right {
-    grid-column: auto;
+    grid-row: 1 / -1;
+  }
+  .live-shell .zone-bench,
+  .live-shell .zone-reserve {
+    grid-column: 1;
+  }
+  .live-shell .zone-bench {
+    grid-row: 1;
+  }
+  .live-shell .zone-reserve {
+    grid-row: 2;
+  }
+  .live-shell .zone-left {
+    grid-column: 2;
+  }
+  .live-shell .zone-right {
+    grid-column: 3;
+  }
+  .live-shell .battle-side-own .battle-zones {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(120px, 0.9fr);
+  }
+  .live-shell .battle-side-own :is(.zone-bench, .zone-reserve) {
+    grid-column: 3;
+  }
+  .live-shell .battle-side-own .zone-left {
+    grid-column: 1;
+  }
+  .live-shell .battle-side-own .zone-right {
+    grid-column: 2;
   }
   .live-shell .zone-reserve .zone-cards {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr));
   }
-  .live-shell .zone-reserve .zone-cards:not(:has(.battle-card:nth-child(3))) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .live-shell .zone-bench .zone-cards {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 115px), 1fr));
   }
   .live-shell .drop-hint {
     padding: 12px 4px;
@@ -781,8 +817,14 @@ body:has(.smith-app.live-mode) {
     }
     .live-shell .live-board {
       grid-template-columns: 1fr;
-      grid-template-rows: 1fr 1fr;
+      grid-template-rows: repeat(2, minmax(270px, 1fr));
       gap: 6px;
+    }
+    .live-shell .battle-side-enemy {
+      margin-inline-start: 12px;
+    }
+    .live-shell .battle-side-own {
+      margin-inline-end: 12px;
     }
     .live-shell .battle-side {
       padding: 5px;
@@ -793,9 +835,28 @@ body:has(.smith-app.live-mode) {
       font-size: 13px;
       line-height: 17px;
     }
-    .live-shell .battle-zones {
-      grid-template-rows: minmax(84px, 1fr) 76px 54px;
+    .live-shell .battle-zones,
+    .live-shell .battle-side-own .battle-zones {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-rows: minmax(120px, 1fr) 52px 39px;
       gap: 4px;
+    }
+    .live-shell .battle-side .zone-left {
+      grid-column: 1;
+      grid-row: 1;
+    }
+    .live-shell .battle-side .zone-right {
+      grid-column: 2;
+      grid-row: 1;
+    }
+    .live-shell :is(.battle-side-own, .battle-side-enemy) :is(.zone-bench, .zone-reserve) {
+      grid-column: 1 / -1;
+    }
+    .live-shell .zone-bench {
+      grid-row: 2;
+    }
+    .live-shell .zone-reserve {
+      grid-row: 3;
     }
     .live-shell .battle-zone {
       padding: 3px;

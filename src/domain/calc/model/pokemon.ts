@@ -16,6 +16,7 @@ type PokemonOptions = Partial<StatePokemon> & {
   ivs?: Partial<StatsTable>
   curHP?: number
   sps?: Partial<StatsTable>
+  fireBoost?: boolean
   boosts?: Partial<StatsTable>
   hasOverriddenTypes?: boolean
   addedType?: TypeName
@@ -32,6 +33,7 @@ export class Pokemon {
   gender?: Gender
   ability?: AbilityName
   abilityOn: boolean
+  fireBoost: boolean
   alliesFainted?: number
   boostedStat?: StatIDExceptHP | "auto"
   item?: ItemName
@@ -62,6 +64,7 @@ export class Pokemon {
     this.gender = options.gender || this.pokemonData.gender || "M"
     this.ability = Object.hasOwn(options, "ability") ? options.ability : this.pokemonData.abilities?.[0]
     this.abilityOn = !!options.abilityOn
+    this.fireBoost = !!options.fireBoost
     this.alliesFainted = options.alliesFainted
     this.boostedStat = options.boostedStat
     this.teraType = options.teraType
@@ -207,6 +210,7 @@ export class Pokemon {
       {
         ability: this.ability,
         abilityOn: this.abilityOn,
+        fireBoost: this.fireBoost,
         alliesFainted: this.alliesFainted,
         boostedStat: this.boostedStat,
         item: this.item,

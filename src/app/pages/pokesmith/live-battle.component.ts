@@ -1,5 +1,5 @@
 import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal, TemplateRef, untracked, ViewChild } from "@angular/core"
-import { NgTemplateOutlet } from "@angular/common"
+import { DecimalPipe, NgTemplateOutlet } from "@angular/common"
 import { A11yModule } from "@angular/cdk/a11y"
 import { FormsModule } from "@angular/forms"
 import { CdkDragDrop, DragDropModule } from "@angular/cdk/drag-drop"
@@ -25,6 +25,7 @@ import {
   LiveContext,
   LiveDamage,
   LiveField,
+  liveMoves,
   livePokemon,
   placePokemon,
   reconcileLayout,
@@ -33,11 +34,12 @@ import {
 
 type LiveDamageGroup = { side: BattleSide; attacker: string; move: string; spread: boolean; rows: LiveDamage[] }
 
-@Component({ selector: "app-live-battle", imports: [FormsModule, DragDropModule, NgTemplateOutlet, A11yModule, BattleSpriteComponent], templateUrl: "./live-battle.component.html" })
+@Component({ selector: "app-live-battle", imports: [FormsModule, DragDropModule, NgTemplateOutlet, DecimalPipe, A11yModule, BattleSpriteComponent], templateUrl: "./live-battle.component.html" })
 export class LiveBattleComponent {
   team = input.required<TeamSet[]>()
   enemies = input.required<TeamSet[]>()
   usage = input.required<Record<string, UsageSummary>>()
+  champions = input(false)
   plan = input<BringPlan>()
   open = input(false)
   opponentTemplate = input.required<TemplateRef<unknown>>()
@@ -101,6 +103,8 @@ export class LiveBattleComponent {
     { key: "ownScreen", label: "Your Light Screen" },
     { key: "enemyReflect", label: "Their Reflect" },
     { key: "enemyScreen", label: "Their Light Screen" },
+    { key: "ownVeil", label: "Your Aurora Veil" },
+    { key: "enemyVeil", label: "Their Aurora Veil" },
     { key: "ownWideGuard", label: "Your Wide Guard" },
     { key: "enemyWideGuard", label: "Their Wide Guard" }
   ] as const
@@ -113,7 +117,7 @@ export class LiveBattleComponent {
   private ownKey = ""
   private enemyKey = ""
   private megaWeatherOwner?: { side: BattleSide; name: string; form: string; previous: LiveField["weather"]; weather: LiveField["weather"] }
-  context = computed<LiveContext>(() => ({ team: this.team(), enemies: this.enemies(), usage: this.usage(), own: this.own(), enemy: this.enemy(), ownState: this.ownState(), enemyState: this.enemyState(), field: this.field() }))
+  context = computed<LiveContext>(() => ({ team: this.team(), enemies: this.enemies(), usage: this.usage(), own: this.own(), enemy: this.enemy(), ownState: this.ownState(), enemyState: this.enemyState(), field: this.field(), champions: this.champions() }))
   advice = computed(() => analyzeLiveBattle(this.context()))
   damageRows = computed(() => (this.direction() === "own" ? this.advice().outgoing : this.advice().incoming))
   damageGroups = computed<LiveDamageGroup[]>(() => {
@@ -128,7 +132,7 @@ export class LiveBattleComponent {
   })
   opponentPotentialMoves = computed(() => {
     const incoming = this.advice().incoming
-    const active = this.context().enemy.active
+    const active = activeNames(this.context(), "enemy")
     return this.enemies().map(rosterSet => {
       const species = rosterSet.species
       const set = this.setFor("enemy", species)
@@ -136,14 +140,30 @@ export class LiveBattleComponent {
         species,
         active: active.includes(species),
         estimated: !!set.estimated,
-        moves: set.moves.map(name => ({
+        moves: liveMoves(this.context(), "enemy", species).map(({ name, alternative }) => ({
           name,
+          alternative,
           category: getMoveData(name)?.category ?? "Unknown",
           hits: incoming.filter(row => row.attacker === species && row.move === name)
         }))
       }
     })
   })
+  damageTarget(row: LiveDamage): string {
+    return this.displayName(row.targetSide, row.target) + (row.side === row.targetSide ? " (ally)" : "")
+  }
+  setExactHp(side: BattleSide, name: string, value: number | null): void {
+    if (value === null || !Number.isFinite(value)) {
+      this.setState(side, name, { exactHp: undefined })
+      return
+    }
+    const max = this.maxHp(side, name)
+    const hp = Math.min(max, Math.max(0, Math.trunc(value)))
+    this.setState(side, name, { exactHp: hp, hp: hp * 100 / max })
+  }
+  maxHp(side: BattleSide, name: string): number {
+    return livePokemon(this.context(), side, name).maxHp()
+  }
   turnOrder = computed(() => estimateTurnOrder(this.context(), this.orderMoves()))
 
   constructor() {
@@ -217,7 +237,9 @@ export class LiveBattleComponent {
     return megaCalculationSet(this.originalSet(side, name), this.state(side, name))
   }
   defenseProfile(side: BattleSide, name: string): { weaknesses: Matchup[]; resistances: Matchup[]; immunities: Matchup[] } {
-    const matchups = defense(this.setFor(side, name), { tera: this.state(side, name).tera })
+    const state = this.state(side, name)
+    const set = this.setFor(side, name)
+    const matchups = defense({ ...set, teraType: state.teraType || set.teraType }, { tera: !this.champions() && state.tera })
     return {
       weaknesses: matchups.filter(matchup => matchup.multiplier > 1),
       resistances: matchups.filter(matchup => matchup.multiplier > 0 && matchup.multiplier < 1),
@@ -334,7 +356,7 @@ export class LiveBattleComponent {
     for (const species of [...before.active, ...result.layout.active].filter((value): value is string => !!value)) {
       const wasActive = before.active.includes(species),
         nowActive = result.layout.active.includes(species)
-      if (wasActive && !nowActive) this.setState(side, species, { boosts: {}, protected: false, fresh: false, lockedMove: "", abilityActive: false, trapped: false })
+      if (wasActive && !nowActive) this.setState(side, species, { boosts: {}, protected: false, fresh: false, lockedMove: "", abilityActive: false, helpingHand: false, fireBoost: false, lastMoveFailed: false, trapped: false })
       if (!wasActive && nowActive) this.setState(side, species, { fresh: true, protected: false })
     }
   }
@@ -360,7 +382,7 @@ export class LiveBattleComponent {
   }
   nextTurn(): void {
     this.orderMoves.set({})
-    for (const side of ["own", "enemy"] as const) for (const name of this.layout(side).active) if (name) this.setState(side, name, { fresh: false, protected: false })
+    for (const side of ["own", "enemy"] as const) for (const name of this.layout(side).active) if (name) this.setState(side, name, { fresh: false, protected: false, helpingHand: false })
     this.field.update(field => ({
       ...field,
       room: Math.max(0, field.room - 1),
@@ -369,7 +391,9 @@ export class LiveBattleComponent {
       ownWideGuard: false,
       enemyWideGuard: false,
       ownRedirect: "",
-      enemyRedirect: ""
+      enemyRedirect: "",
+      ownRedirectMove: undefined,
+      enemyRedirectMove: undefined
     }))
     this.turn.update(turn => turn + 1)
     this.message.set("Turn advanced. Update HP, status, boosts and remaining field effects from the game; damage is not applied automatically.")
@@ -410,11 +434,11 @@ export class LiveBattleComponent {
     this.message.set(`${name}'s Intimidate applied once to the current opposing active slots. Check other entry effects in the game.`)
   }
   statsLabel(side: BattleSide, name: string): string {
-    return resolveLiveStats(this.setFor(side, name), side === "enemy" ? this.usage()[name] : undefined, this.state(side, name).stats).label
+    return resolveLiveStats(this.setFor(side, name), side === "enemy" ? this.usage()[name] : undefined, this.state(side, name).stats, this.champions()).label
   }
   edit(side: BattleSide, name: string): void {
     this.detail.set(null)
-    const stats = resolveLiveStats(this.setFor(side, name), side === "enemy" ? this.usage()[name] : undefined, this.state(side, name).stats).stats
+    const stats = resolveLiveStats(this.setFor(side, name), side === "enemy" ? this.usage()[name] : undefined, this.state(side, name).stats, this.champions()).stats
     this.statNature = stats.nature ?? "Serious"
     this.statLevel = stats.level ?? 50
     this.statSystem = stats.sps ? "sp" : "ev"
@@ -448,7 +472,7 @@ export class LiveBattleComponent {
       level: this.statLevel,
       nature: this.statNature,
       [this.statSystem === "sp" ? "sps" : "evs"]: Object.fromEntries(this.statKeys.map((key, i) => [key, investment[i]])),
-      ivs: Object.fromEntries(this.statKeys.map((key, i) => [key, ivs[i]]))
+      ivs: this.statSystem === "ev" ? Object.fromEntries(this.statKeys.map((key, i) => [key, ivs[i]])) : undefined
     }
     this.setState(editor.side, editor.name, { stats, teraType: this.statTera, tera: !!this.statTera && this.state(editor.side, editor.name).tera })
     this.message.set(`${editor.name}'s live stats updated. Imported team text is retained.`)

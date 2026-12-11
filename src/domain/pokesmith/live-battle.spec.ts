@@ -122,6 +122,60 @@ describe("battle board placement", () => {
   })
 })
 describe("live damage and action suggestions", () => {
+  it("uses the allied side's screen and includes friendly fire in spread damage", () => {
+    const context = battle("Garchomp\n- Earthquake\n\nIncineroar", "Heatran")
+    const ally = calculateLiveDamage(context, "own", "Garchomp", "Incineroar", "Earthquake", "own")
+    context.field.enemyReflect = true
+    expect(calculateLiveDamage(context, "own", "Garchomp", "Incineroar", "Earthquake", "own").max).toBe(ally.max)
+    context.field.ownReflect = true
+    const guarded = analyzeLiveBattle(context).outgoing.find(row => row.targetSide === "own")
+    expect(guarded!.max).toBeLessThan(ally.max)
+  })
+
+  it("pairs an ally's Protect with Earthquake even when the opponent has no recorded attack", () => {
+    const context = battle("Garchomp\n- Earthquake\n\nIncineroar\n- Protect", "Heatran")
+    const plan = analyzeLiveBattle(context).plans[0]
+    expect(plan.actions.map(action => action.label)).toEqual(["Earthquake", "Protect"])
+    expect(plan.actions[1].reason).toContain("friendly fire")
+  })
+
+  it("uses actual HP and reports the full range of legal hit counts", () => {
+    const context = battle("Cloyster\n- Icicle Spear", "Garchomp")
+    context.enemyState.Garchomp = { ...defaultCombatState(), hp: 50, exactHp: 92 }
+    const variable = calculateLiveDamage(context, "own", "Cloyster", "Garchomp", "Icicle Spear")
+    expect(variable.targetHp).toBe(92)
+    expect(variable.hitCount).toBe("2–5 hits")
+    context.team[0].ability = "Skill Link"
+    const fixed = calculateLiveDamage(context, "own", "Cloyster", "Garchomp", "Icicle Spear")
+    expect(fixed.hitCount).toBe("5 hits")
+    expect(fixed.min).toBeGreaterThan(variable.min)
+    expect(fixed.max).toBe(variable.max)
+  })
+
+  it("uses the Reg M-D Mega Heatran ability and carries Fire Boost into the Mega form", () => {
+    const context = battle("Heatran @ Heatranite\nAbility: Flash Fire\n- Heat Wave", "Snorlax\n- Body Slam")
+    context.champions = true
+    context.ownState.Heatran = { ...defaultCombatState(), megaForm: "Heatran-Mega" }
+    expect(livePokemon(context, "own", "Heatran").ability).toBe("Water Compaction")
+    const normal = calculateLiveDamage(context, "own", "Heatran", "Snorlax", "Heat Wave")
+    context.ownState.Heatran.fireBoost = true
+    expect(calculateLiveDamage(context, "own", "Heatran", "Snorlax", "Heat Wave").min).toBeGreaterThan(normal.max)
+  })
+
+  it("accounts for opposing Lightning Rod and the format's Rock Slide accuracy", () => {
+    const context = battle("Garchomp\n- Rock Slide\n- Thunder Fang", "Gyarados\n- Waterfall\n\nRaichu\nAbility: Lightning Rod")
+    context.champions = true
+    expect(calculateLiveDamage(context, "own", "Garchomp", "Gyarados", "Rock Slide").accuracy).toBe(95)
+    expect(calculateLiveDamage(context, "own", "Garchomp", "Gyarados", "Thunder Fang").note).toBe("Redirected to Raichu")
+  })
+
+  it("plans for enemy speed control and rates partner support over damage alone", () => {
+    const context = battle("Incineroar\n- Fake Out\n- Flare Blitz\n\nGarchomp\n- Earthquake\n- Dragon Claw", "Hatterene\n- Trick Room\n- Psychic\n\nTorkoal\n- Eruption")
+    const advice = analyzeLiveBattle(context)
+    expect(advice.opponentPlans.some(plan => plan.actions.some(action => action.label === "Trick Room"))).toBe(true)
+    expect(advice.plans.some(plan => plan.actions.some(action => action.label === "Fake Out" && action.target === "Hatterene"))).toBe(true)
+  })
+
   it("recalculates burn, boosts, HP-based Eruption, screens and weather", () => {
     const context = battle("Torkoal\nEVs: 252 SpA\nModest Nature\n- Eruption\n\nGarchomp\n- Earthquake", "Snorlax\n- Body Slam")
     const baseline = calculateLiveDamage(context, "own", "Torkoal", "Snorlax", "Eruption")

@@ -345,7 +345,7 @@ function pinchAndTeamworkAtk({ attacker, move, description }: ModifierContext): 
 }
 
 function flashFireAtk({ attacker, move, description }: ModifierContext): number | undefined {
-  if (attacker.hasAbility("Flash Fire") && attacker.abilityOn && move.hasType("Fire")) {
+  if ((attacker.fireBoost || (attacker.hasAbility("Flash Fire") && attacker.abilityOn)) && move.hasType("Fire")) {
     description.attackerAbility = "Flash Fire"
     return 6144
   }

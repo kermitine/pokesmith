@@ -31,7 +31,7 @@ export function estimateTurnOrder(context: LiveContext, choices: Record<string, 
       const state = (side === "own" ? context.ownState : context.enemyState)[species] ?? defaultCombatState()
       const pokemon = livePokemon(context, side, species)
       const field = liveSpeedField(context, side)
-      const stats = resolveLiveStats(set, side === "enemy" ? context.usage[species] : undefined, state.stats)
+      const stats = resolveLiveStats(set, side === "enemy" ? context.usage[species] : undefined, state.stats, context.champions)
       const key = turnOrderKey(side, species)
       const moves = set.moves.filter(move => !!getMoveData(move))
       const move = moves.includes(choices[key]) ? choices[key] : ""
@@ -50,7 +50,6 @@ export function estimateTurnOrder(context: LiveContext, choices: Record<string, 
       if (move === "Fake Out" && !state.fresh) notes.push("Fake Out fails after the entry turn.")
       if (["Sucker Punch", "Thunderclap", "Upper Hand", "Focus Punch"].includes(move)) notes.push("This move has an action-dependent success condition.")
       if (pokemon.hasItem("Quick Claw", "Custap Berry") || pokemon.hasAbility("Quick Draw")) notes.push("Conditional early-action effect may change this order; activation is not assumed.")
-      if (pokemon.hasAbility("Klutz") && pokemon.item) notes.push("Klutz item suppression is not modeled by the Speed engine.")
       if (move === "After You" || move === "Quash" || move.includes("Pledge") || move === "Round") notes.push("This move can rearrange later actions; that sequence is not simulated.")
       const last = pokemon.hasAbility("Stall") || pokemon.hasItem("Lagging Tail", "Full Incense")
       if (last) notes.push("Acts later within its priority bracket.")

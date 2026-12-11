@@ -274,7 +274,7 @@ export function normalizeUsage(payload: unknown): UsageSummary {
       : []
   const format = String(data["format"] ?? "")
   const category: "in_game" | "showdown" = data["category"] === "in_game" ? "in_game" : "showdown"
-  const system: "sp" | "ev" = format.includes("champions") ? "sp" : "ev"
+  const system: "sp" | "ev" = category === "in_game" || format.includes("champions") ? "sp" : "ev"
   const spreads = choices(data["spreads_list"])
     .flatMap(choice => {
       const [natureName, numbers] = choice.name.split(":")
