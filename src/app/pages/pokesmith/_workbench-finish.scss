@@ -385,28 +385,32 @@
       background: linear-gradient(to right, #d39687 var(--hp-value), #11151b var(--hp-value));
     }
     .live-shell .compact-matchups {
+      --type-icon-size: 22px;
+      --type-label-width: 80px;
+      --type-label-size: 11px;
       flex-shrink: 0;
-      min-height: 41px;
+      min-height: calc(3 * var(--type-icon-size) + 4px);
       align-content: start;
-      gap: 1px;
-      margin: 2px 0;
+      gap: 2px;
+      margin: 3px 0;
     }
     .live-shell .compact-matchups .card-matchup-row {
-      grid-template-columns: 62px minmax(0, 1fr);
-      gap: 3px;
+      grid-template-columns: var(--type-label-width) minmax(0, 1fr);
+      gap: 4px;
       align-items: start;
     }
     .live-shell .compact-matchups .card-matchup-row > strong {
-      font-size: 8px;
-      line-height: 13px;
+      color: #ccd3e0;
+      font-size: var(--type-label-size);
+      line-height: var(--type-icon-size);
       padding: 0;
+      text-transform: none;
     }
     .live-shell .compact-matchups .card-matchup-types {
-      flex-wrap: nowrap;
-      gap: 1px;
+      gap: 2px;
     }
     .live-shell .compact-matchups .card-matchup-type {
-      flex: 0 1 13px;
+      flex: 0 0 var(--type-icon-size);
       border: 0;
       padding: 0;
       background: transparent;
@@ -414,13 +418,29 @@
     .live-shell .compact-matchups img {
       display: block;
       width: 100%;
-      height: 13px;
+      height: var(--type-icon-size);
       object-fit: contain;
     }
     .live-shell .compact-matchups .card-matchup-empty {
-      font-size: 9px;
-      line-height: 13px;
+      color: #aab3c1;
+      font-size: var(--type-label-size);
+      line-height: var(--type-icon-size);
       padding: 0;
+    }
+    .live-shell .live-state-editor .card-matchup-row {
+      grid-template-columns: 84px minmax(0, 1fr);
+      align-items: center;
+    }
+    .live-shell .live-state-editor .card-matchup-row > strong,
+    .live-shell .live-state-editor .card-matchup-type i,
+    .live-shell .live-state-editor .card-matchup-type small,
+    .live-shell .live-state-editor .card-matchup-empty {
+      font-size: 11px;
+    }
+    .live-shell .live-state-editor .card-matchup-row > strong {
+      padding: 0;
+      color: #ccd3e0;
+      text-transform: none;
     }
     .live-shell .mega-switch {
       color: #c0b4d2;
@@ -752,17 +772,21 @@
         width: 12px;
         height: 19px;
       }
-      .live-shell .compact-matchups .card-matchup-row {
-        grid-template-columns: 53px minmax(0, 1fr);
-      }
-      .live-shell .compact-matchups .card-matchup-row > strong {
-        font-size: 7px;
+      .live-shell .compact-matchups {
+        --type-icon-size: 17px;
+        --type-label-width: 58px;
+        --type-label-size: 10px;
       }
       .live-shell .live-mobile-nav button {
         font-size: 11px;
       }
     }
     @media (max-height: 720px) {
+      .live-shell .compact-matchups {
+        --type-icon-size: 17px;
+        --type-label-width: 66px;
+        --type-label-size: 10px;
+      }
       .live-shell .battle-side {
         padding: 4px 6px;
         gap: 3px;

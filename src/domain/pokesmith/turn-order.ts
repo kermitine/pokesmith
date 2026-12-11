@@ -1,6 +1,14 @@
 import { getFinalSpeed } from "@calc/engine/stats"
 import { getMoveData } from "@data/move-data"
+import { getPokemonData } from "@data/pokemon-data"
+import { currentMegaForm, selectedMegaForm } from "./mega-evolution"
 import { activeNames, BattleSide, defaultCombatState, effectiveLiveSet, LiveContext, liveMovePriority, livePokemon, liveSpeedField, resolveLiveStats } from "./live-battle"
+import { SetStats } from "./team-analysis"
+
+interface SpeedRange {
+  min: number
+  max: number
+}
 
 export interface TurnOrderEntry {
   key: string
@@ -9,6 +17,9 @@ export interface TurnOrderEntry {
   displayName: string
   speed: number
   baseSpeed: number
+  speciesBaseSpeed: number
+  speedRange?: SpeedRange
+  megaSpeed?: { form: string; speed: number; range?: SpeedRange }
   priority: number
   last: boolean
   move: string
@@ -23,12 +34,44 @@ export interface TurnOrderEntry {
 
 export const turnOrderKey = (side: BattleSide, species: string): string => `${side}:${species}`
 
+function possibleSpeeds(context: LiveContext, side: BattleSide, species: string, entered?: SetStats): SpeedRange | undefined {
+  const stateKey = side === "own" ? "ownState" : "enemyState"
+  const state = context[stateKey][species] ?? defaultCombatState()
+  const override = state.stats
+  const investment = override?.sps ?? override?.evs ?? entered?.sps ?? entered?.evs
+  const nature = override?.nature ?? entered?.nature
+  const ivs = { ...entered?.ivs, ...override?.ivs }
+  if (investment && nature) return undefined
+  const set = effectiveLiveSet(context, side, species)
+  const stats = resolveLiveStats(set, side === "enemy" ? context.usage[species] : undefined, override, context.champions).stats
+  const system = stats.sps ? "sps" : "evs"
+  const level = stats.level
+  const calculate = (fast: boolean) => {
+    const speedInvestment = investment ? (investment.spe ?? 0) : fast ? (system === "sps" ? 32 : 252) : 0
+    const scenario: LiveContext = {
+      ...context,
+      [stateKey]: {
+        ...context[stateKey],
+        [species]: {
+          ...state,
+          stats: { ...override, level, nature: nature ?? (fast ? "Timid" : "Quiet"), [system]: { ...stats[system], spe: speedInvestment }, ivs }
+        }
+      }
+    }
+    const field = liveSpeedField(scenario, side)
+    return getFinalSpeed(livePokemon(scenario, side, species), field, field.attackerSide)
+  }
+  return { min: calculate(false), max: calculate(true) }
+}
+
 /** Current-state projection, not a simulation of effects from moves yet to happen. */
 export function estimateTurnOrder(context: LiveContext, choices: Record<string, string> = {}): TurnOrderEntry[] {
   const entries = (["own", "enemy"] as const).flatMap(side =>
     activeNames(context, side).map(species => {
       const set = effectiveLiveSet(context, side, species)
       const state = (side === "own" ? context.ownState : context.enemyState)[species] ?? defaultCombatState()
+      const roster = side === "own" ? context.team : context.enemies
+      const original = roster.find(member => member.species === species)!
       const pokemon = livePokemon(context, side, species)
       const field = liveSpeedField(context, side)
       const stats = resolveLiveStats(set, side === "enemy" ? context.usage[species] : undefined, state.stats, context.champions)
@@ -53,6 +96,19 @@ export function estimateTurnOrder(context: LiveContext, choices: Record<string, 
       if (move === "After You" || move === "Quash" || move.includes("Pledge") || move === "Round") notes.push("This move can rearrange later actions; that sequence is not simulated.")
       const last = pokemon.hasAbility("Stall") || pokemon.hasItem("Lagging Tail", "Full Incense")
       if (last) notes.push("Acts later within its priority bracket.")
+      const speedRange = side === "enemy" ? possibleSpeeds(context, side, species, original.stats) : undefined
+      const mega = selectedMegaForm(original, state)
+      let megaSpeed: TurnOrderEntry["megaSpeed"]
+      const states = side === "own" ? context.ownState : context.enemyState
+      if (mega && mega !== set.species && !roster.some(member => currentMegaForm(member, states[member.species] ?? {}))) {
+        const megaContext = { ...context, [side === "own" ? "ownState" : "enemyState"]: { ...states, [species]: { ...state, megaForm: mega, abilityActive: false } } }
+        const megaField = liveSpeedField(megaContext, side)
+        const megaPokemon = livePokemon(megaContext, side, species)
+        const range = side === "enemy" ? possibleSpeeds(megaContext, side, species, original.stats) : undefined
+        if (megaPokemon.rawStats.spe !== pokemon.rawStats.spe || (range && range.max !== speedRange?.max)) {
+          megaSpeed = { form: mega, speed: getFinalSpeed(megaPokemon, megaField, megaField.attackerSide), range }
+        }
+      }
       return {
         key,
         side,
@@ -60,6 +116,9 @@ export function estimateTurnOrder(context: LiveContext, choices: Record<string, 
         displayName: set.species,
         speed: getFinalSpeed(pokemon, field, field.attackerSide),
         baseSpeed: pokemon.rawStats.spe,
+        speciesBaseSpeed: getPokemonData(set.species)!.baseStats.spe,
+        speedRange,
+        megaSpeed,
         priority: move ? liveMovePriority(pokemon, move, field) : 0,
         last,
         move,

@@ -92,6 +92,20 @@
     text-align: right;
     font-variant-numeric: tabular-nums;
   }
+  .live-order .order-speed-range,
+  .order-mega {
+    margin: 5px 0 0;
+    color: #cbbdd9;
+    font-size: 11px;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
+  }
+  .order-mega {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+  }
   .order-move {
     display: flex;
     align-items: center;

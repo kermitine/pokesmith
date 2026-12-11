@@ -265,8 +265,21 @@
                           <small>{{ sideTitle(entry.side) }}{{ entry.estimated ? " · estimated" : "" }}</small
                           ><strong>{{ entry.displayName }}</strong>
                         </div>
-                        <b class="order-speed">{{ entry.speed }}<small>Speed</small></b>
+                        <b class="order-speed">{{ entry.speed }}<small>{{ entry.estimated ? "Estimated Speed" : "Speed" }}</small></b>
                       </div>
+                      @if (entry.speedRange; as range) {
+                        <p class="order-speed-range">Possible Speed <strong>{{ range.min }}–{{ range.max }}</strong></p>
+                      }
+                      @if (entry.megaSpeed; as mega) {
+                        <div class="order-mega">
+                          <span>If Mega Evolved <strong>{{ mega.speed }}</strong>
+                            @if (mega.range; as range) {
+                              <small>({{ range.min }}–{{ range.max }} possible)</small>
+                            }
+                          </span>
+                          <button type="button" class="card-mega-toggle" (click)="quickMega(entry.side, entry.species)" [attr.aria-label]="'Use ' + mega.form + ' in this matchup'">Use Mega</button>
+                        </div>
+                      }
                       <label class="order-move"
                         ><span>Priority {{ entry.priority > 0 ? "+" + entry.priority : entry.priority }}{{ entry.tied ? " · Speed tie" : "" }}</span
                         ><select [attr.aria-label]="sideTitle(entry.side) + ' ' + entry.species + ' order move'" [ngModel]="entry.move" (ngModelChange)="chooseOrderMove(entry.key, $event)">
@@ -278,7 +291,7 @@
                       >
                       <details class="order-details">
                         <summary>Stats & assumptions{{ entry.notes.length ? " · " + entry.notes.length + " notes" : "" }}</summary>
-                        <p>{{ entry.source }} · unmodified Speed {{ entry.baseSpeed }}</p>
+                        <p>{{ entry.source }} · species base Speed {{ entry.speciesBaseSpeed }} · battle Speed before modifiers {{ entry.baseSpeed }}</p>
                         <p>{{ entry.factors.join(" · ") || "No recorded Speed modifiers" }}</p>
                         @for (note of entry.notes; track $index) {
                           <p>{{ note }}</p>
@@ -291,6 +304,7 @@
                 }
               </ol>
               <p class="live-hint">
+                Opponent Speed ranges vary unknown investment and nature under the recorded field and item. The order above uses the displayed estimate.
                 Move choices are a scenario, not a prediction. This uses the current field; Tailwind, Trick Room, or Speed changes caused by pending moves are not simulated. Update the field after they happen. Switches, ability suppression, and other
                 action-reordering effects can change the sequence. Priority does not guarantee a move succeeds.
               </p>
