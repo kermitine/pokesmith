@@ -8,7 +8,7 @@ import { NATURE_DETAILS, getNatureData } from "@data/nature-data"
 import { StatsTable } from "@data/types"
 import { checkIntimidate } from "@calc/engine/pre-damage-effects"
 import { BringPlan } from "../../../domain/pokesmith/bring-plan"
-import { ALL_TYPES, defense, Matchup, SetStats, TeamSet, UsageSummary } from "../../../domain/pokesmith/team-analysis"
+import { ALL_TYPES, defense, Matchup, moveCoverage, SetStats, TeamSet, UsageSummary } from "../../../domain/pokesmith/team-analysis"
 import { currentMegaForm, megaAssumption, megaCalculationSet, megaOptions, megaWeather, selectedMegaForm, setMegaForm } from "../../../domain/pokesmith/mega-evolution"
 import { estimateTurnOrder } from "../../../domain/pokesmith/turn-order"
 import { BattleSpriteComponent } from "./battle-sprite.component"
@@ -27,6 +27,7 @@ import {
   LiveField,
   liveMoves,
   livePokemon,
+  liveSpeedField,
   placePokemon,
   reconcileLayout,
   resolveLiveStats
@@ -251,6 +252,13 @@ export class LiveBattleComponent {
       resistances: matchups.filter(matchup => matchup.multiplier > 0 && matchup.multiplier < 1),
       immunities: matchups.filter(matchup => matchup.multiplier === 0)
     }
+  }
+  coverageProfile(side: BattleSide, name: string) {
+    const set = this.setFor(side, name)
+    const state = this.state(side, name)
+    const options = { tera: !this.champions() && state.tera, weather: liveSpeedField(this.context(), side).weather }
+    const covered = new Set(moveCoverage({ ...set, teraType: state.teraType || set.teraType }, options).flatMap(move => move.targets))
+    return { types: ALL_TYPES.filter(type => covered.has(type)), hasMoves: set.moves.length > 0, estimated: set.estimated }
   }
   typeBadge(type: string): string {
     return `type-${type.toLowerCase()}`

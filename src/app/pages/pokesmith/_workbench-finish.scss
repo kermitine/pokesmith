@@ -388,11 +388,11 @@
       --type-icon-size: 22px;
       --type-label-width: 80px;
       --type-label-size: 11px;
-      flex-shrink: 0;
       min-height: calc(3 * var(--type-icon-size) + 4px);
       align-content: start;
-      gap: 2px;
       margin: 3px 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
     }
     .live-shell .compact-matchups .card-matchup-row {
       grid-template-columns: var(--type-label-width) minmax(0, 1fr);
@@ -407,6 +407,9 @@
       text-transform: none;
     }
     .live-shell .compact-matchups .card-matchup-types {
+      gap: 2px;
+    }
+    .live-shell .compact-matchups .card-coverage {
       gap: 2px;
     }
     .live-shell .compact-matchups .card-matchup-type {

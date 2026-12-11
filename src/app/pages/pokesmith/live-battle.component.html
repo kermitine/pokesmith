@@ -552,30 +552,49 @@
 </ng-template>
 <ng-template #matchups let-side="side" let-name="name" let-compact="compact">
   @let defensiveTypes = defenseProfile(side, name);
-  <div class="card-matchups" [class.compact-matchups]="compact" [attr.aria-label]="'Defensive type matchups for ' + displayName(side, name)">
-    @for (row of matchupRows; track row.key) {
-      @if (row.key !== "immunities" || defensiveTypes[row.key].length) {
-        <div class="card-matchup-row">
-          <strong>{{ row.label }}</strong>
-          <div class="card-matchup-types">
-            @for (entry of defensiveTypes[row.key]; track entry.type) {
-              <span class="card-matchup-type" [title]="entry.multiplier === 0 ? 'Immune to ' + entry.type : entry.type + ' ×' + entry.multiplier">
-                @if (compact) {
-                  <img [src]="'assets/sprites/types/' + entry.type.toLowerCase() + '.png'" [alt]="entry.type + ' ×' + entry.multiplier" draggable="false" />
-                } @else {
-                  <i [class]="typeBadge(entry.type)">{{ entry.type }}</i>
-                  @if (entry.multiplier !== 0) {
-                    <small>×{{ entry.multiplier }}</small>
+  @let coverage = coverageProfile(side, name);
+  <div class="card-matchups" [class.compact-matchups]="compact" role="group" [attr.aria-label]="'Type matchups for ' + displayName(side, name)">
+    <div class="card-defenses">
+      @for (row of matchupRows; track row.key) {
+        @if (row.key !== "immunities" || defensiveTypes[row.key].length) {
+          <div class="card-matchup-row">
+            <strong>{{ row.label }}</strong>
+            <div class="card-matchup-types">
+              @for (entry of defensiveTypes[row.key]; track entry.type) {
+                <span class="card-matchup-type" [title]="entry.multiplier === 0 ? 'Immune to ' + entry.type : entry.type + ' ×' + entry.multiplier">
+                  @if (compact) {
+                    <img [src]="'assets/sprites/types/' + entry.type.toLowerCase() + '.png'" [alt]="entry.type + ' ×' + entry.multiplier" draggable="false" />
+                  } @else {
+                    <i [class]="typeBadge(entry.type)">{{ entry.type }}</i>
+                    @if (entry.multiplier !== 0) {
+                      <small>×{{ entry.multiplier }}</small>
+                    }
                   }
-                }
-              </span>
-            } @empty {
-              <span class="card-matchup-empty">None</span>
-            }
+                </span>
+              } @empty {
+                <span class="card-matchup-empty">None</span>
+              }
+            </div>
           </div>
-        </div>
+        }
       }
-    }
+    </div>
+    <div class="card-matchup-row card-coverage">
+      <strong [attr.title]="coverage.estimated ? 'Set includes estimated details' : null">Super effective</strong>
+      <div class="card-matchup-types">
+        @for (type of coverage.types; track type) {
+          <span class="card-matchup-type" [title]="type">
+            @if (compact) {
+              <img [src]="'assets/sprites/types/' + type.toLowerCase() + '.png'" [alt]="type" draggable="false" />
+            } @else {
+              <i [class]="typeBadge(type)">{{ type }}</i>
+            }
+          </span>
+        } @empty {
+          <span class="card-matchup-empty">{{ coverage.hasMoves ? "None" : "Moves unknown" }}</span>
+        }
+      </div>
+    </div>
   </div>
 </ng-template>
 <ng-template #stateControl let-side="side" let-name="name">

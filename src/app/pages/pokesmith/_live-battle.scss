@@ -299,10 +299,17 @@
     margin-top: 3px;
   }
   .card-matchups {
-    display: grid;
-    gap: 3px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 4px 10px;
     margin: 6px 0;
     min-width: 0;
+  }
+  .card-defenses {
+    display: grid;
+    flex: 3 1 140px;
+    gap: 2px;
   }
   .card-matchup-row {
     display: grid;
@@ -310,6 +317,11 @@
     align-items: start;
     gap: 5px;
     min-width: 0;
+  }
+  .card-coverage {
+    display: flex;
+    flex: 2 1 100px;
+    flex-wrap: wrap;
   }
   .card-matchup-row > strong {
     padding-top: 3px;
@@ -325,6 +337,9 @@
     align-items: center;
     gap: 3px;
     min-width: 0;
+  }
+  .card-coverage .card-matchup-types {
+    display: contents;
   }
   .card-matchup-type {
     display: inline-flex;
