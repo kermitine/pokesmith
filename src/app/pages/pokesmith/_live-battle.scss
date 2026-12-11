@@ -299,43 +299,58 @@
     margin-top: 3px;
   }
   .card-matchups {
+    display: grid;
+    gap: 3px;
+    margin: 6px 0;
+    min-width: 0;
+  }
+  .card-matchup-row {
+    display: grid;
+    grid-template-columns: 72px minmax(0, 1fr);
+    align-items: start;
+    gap: 5px;
+    min-width: 0;
+  }
+  .card-matchup-row > strong {
+    padding-top: 3px;
+    color: #9ba4b2;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .card-matchup-types {
     display: flex;
     flex-wrap: wrap;
-    gap: 4px;
-    margin: 7px 0;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
   }
-  .card-matchup,
-  .card-matchup-neutral {
-    padding: 2px 5px;
-    border: 1px solid #4e4658;
+  .card-matchup-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 3px;
+    border: 1px solid #424956;
     border-radius: 4px;
-    background: #211d27;
-    color: #c6bbcF;
-    font-size: 10px;
-    line-height: 1.4;
+    background: #1a1e24;
     white-space: nowrap;
   }
-  .card-matchup b {
-    font-weight: 700;
+  .card-matchup-type i {
+    padding: 0 3px;
+    border-radius: 3px;
+    font-size: 9px;
+    font-style: normal;
+    line-height: 1.5;
   }
-  .card-matchup-weak {
-    border-color: #704951;
-    background: #302126;
-    color: #e3a9a5;
+  .card-matchup-type small {
+    color: #aeb6c2;
+    font-size: 8px;
   }
-  .card-matchup-resist {
-    border-color: #3e6253;
-    background: #1d2b25;
-    color: #a8d6be;
-  }
-  .card-matchup-immune {
-    border-color: #65527b;
-    background: #292232;
-    color: #cfb3eb;
-  }
-  .card-matchup-neutral {
-    color: #9c95a5;
-    font-size: 10px;
+  .card-matchup-empty {
+    padding: 3px 0;
+    color: #7f8997;
+    font-size: 9px;
   }
   .card-edit {
     margin-left: auto;

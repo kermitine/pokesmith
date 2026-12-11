@@ -216,8 +216,16 @@ export class LiveBattleComponent {
   setFor(side: BattleSide, name: string): TeamSet {
     return megaCalculationSet(this.originalSet(side, name), this.state(side, name))
   }
-  defenseProfile(side: BattleSide, name: string): Matchup[] {
-    return defense(this.setFor(side, name), { tera: this.state(side, name).tera }).filter(matchup => matchup.multiplier !== 1)
+  defenseProfile(side: BattleSide, name: string): { weaknesses: Matchup[]; resistances: Matchup[]; immunities: Matchup[] } {
+    const matchups = defense(this.setFor(side, name), { tera: this.state(side, name).tera })
+    return {
+      weaknesses: matchups.filter(matchup => matchup.multiplier > 1),
+      resistances: matchups.filter(matchup => matchup.multiplier > 0 && matchup.multiplier < 1),
+      immunities: matchups.filter(matchup => matchup.multiplier === 0)
+    }
+  }
+  typeBadge(type: string): string {
+    return `type-${type.toLowerCase()}`
   }
   originalSet(side: BattleSide, name: string): TeamSet {
     return (side === "own" ? this.team() : this.enemies()).find(p => p.species === name)!

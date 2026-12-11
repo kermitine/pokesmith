@@ -82,17 +82,35 @@
                         }
                         @let defensiveTypes = defenseProfile(side.id, name);
                         <div class="card-matchups" [attr.aria-label]="'Defensive type matchups for ' + displayName(side.id, name)">
-                          @for (entry of defensiveTypes; track entry.type) {
-                            <span
-                              class="card-matchup"
-                              [class.card-matchup-weak]="entry.multiplier > 1"
-                              [class.card-matchup-resist]="entry.multiplier > 0 && entry.multiplier < 1"
-                              [class.card-matchup-immune]="entry.multiplier === 0"
-                              [attr.title]="entry.multiplier === 0 ? 'Immune to ' + entry.type + ' moves' : 'Takes ' + entry.multiplier + 'x damage from ' + entry.type + ' moves'">
-                              <b>{{ entry.multiplier === 0 ? "Immune" : (entry.multiplier > 1 ? "Weak " : "Resist ") + entry.multiplier + "x" }}</b> {{ entry.type }}
-                            </span>
-                          } @empty {
-                            <span class="card-matchup-neutral">No non-neutral type matchups</span>
+                          <div class="card-matchup-row">
+                            <strong>Weaknesses</strong>
+                            <div class="card-matchup-types">
+                              @for (entry of defensiveTypes.weaknesses; track entry.type) {
+                                <span class="card-matchup-type" [attr.title]="'Takes ' + entry.multiplier + 'x damage from ' + entry.type + ' moves'"><i [class]="typeBadge(entry.type)">{{ entry.type }}</i><small>{{ entry.multiplier }}x</small></span>
+                              } @empty {
+                                <span class="card-matchup-empty">None</span>
+                              }
+                            </div>
+                          </div>
+                          <div class="card-matchup-row">
+                            <strong>Resistances</strong>
+                            <div class="card-matchup-types">
+                              @for (entry of defensiveTypes.resistances; track entry.type) {
+                                <span class="card-matchup-type" [attr.title]="'Takes ' + entry.multiplier + 'x damage from ' + entry.type + ' moves'"><i [class]="typeBadge(entry.type)">{{ entry.type }}</i><small>{{ entry.multiplier }}x</small></span>
+                              } @empty {
+                                <span class="card-matchup-empty">None</span>
+                              }
+                            </div>
+                          </div>
+                          @if (defensiveTypes.immunities.length) {
+                            <div class="card-matchup-row">
+                              <strong>Immunities</strong>
+                              <div class="card-matchup-types">
+                                @for (entry of defensiveTypes.immunities; track entry.type) {
+                                  <span class="card-matchup-type" [attr.title]="'Immune to ' + entry.type + ' moves'"><i [class]="typeBadge(entry.type)">{{ entry.type }}</i></span>
+                                }
+                              </div>
+                            </div>
                           }
                         </div>
                         <label class="card-hp"
