@@ -163,18 +163,22 @@
                     <label
                       >Usage format<select aria-label="Usage format" [ngModel]="selectedFormat()" (ngModelChange)="changeFormat($event)">
                         @for (format of formats(); track format.code) {
-                          <option [value]="format.code">{{ format.name }}</option>
+                          <option [value]="format.code">{{ format.category === "in_game" ? "In-game · " : "Showdown · " }}{{ format.name }}</option>
                         } @empty {
                           <option value="">Manual entry available</option>
                         }
                       </select></label
-                    ><label
-                      >Rating<select aria-label="Usage rating" [ngModel]="rating()" (ngModelChange)="changeRating($event)">
-                        @for (value of activeRatings(); track value) {
-                          <option [value]="value">{{ value }}</option>
-                        }
-                      </select></label
-                    >
+                    >@if (selectedFormatCategory() === "in_game") {
+                      <span class="usage-source-label">Pokémon Champions in-game data</span>
+                    } @else {
+                      <label
+                        >Rating<select aria-label="Usage rating" [ngModel]="rating()" (ngModelChange)="changeRating($event)">
+                          @for (value of activeRatings(); track value) {
+                            <option [value]="value">{{ value }}</option>
+                          }
+                        </select></label
+                      >
+                    }
                   </div>
                   <button class="secondary-button bulk-scout" [disabled]="scouting() || usageLoading().length > 0 || !enemies().length" (click)="scoutTeam()">
                     {{ scouting() || usageLoading().length ? "Loading common movesets…" : "Load common movesets for all" }}
@@ -183,7 +187,7 @@
                 <div class="scout-status">
                   <span aria-live="polite"
                     >{{ usageLoading().length ? "Loading " + usageLoading().length + " opposing sets…" : enemies().length ? knownOpponents() + " of " + enemies().length + " opposing movesets available" : "MunchStats usage data" }}
-                    @if (month()) {
+                    @if (selectedFormatCategory() !== "in_game" && month()) {
                       · {{ month() }}
                     }
                   </span>
@@ -239,7 +243,7 @@
                               >
                             }
                           </div>
-                          <p class="fineprint">MunchStats · {{ stats.month }} · rating {{ stats.rating }}. Percentages describe moves carried, not which move will be selected this turn.</p>
+                          <p class="fineprint">MunchStats · {{ stats.category === "in_game" ? "Pokémon Champions in-game data" : stats.month + " · rating " + stats.rating }}. Percentages describe moves carried, not which move will be selected this turn.</p>
                         }
                       </article>
                     }

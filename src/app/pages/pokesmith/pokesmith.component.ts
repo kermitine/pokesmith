@@ -31,6 +31,7 @@ interface UsageFormat {
   code: string
   name: string
   ratings: string[]
+  category?: "in_game" | "showdown"
 }
 
 @Component({
@@ -110,7 +111,11 @@ export class PokesmithComponent {
       { weather: this.weather() }
     )
   )
-  activeRatings = computed(() => this.formats().find(f => f.code === this.selectedFormat())?.ratings ?? ["0", "1500", "1630", "1760"])
+  selectedFormatCategory = computed(() => this.formats().find(f => f.code === this.selectedFormat())?.category ?? "showdown")
+  activeRatings = computed(() => {
+    if (this.selectedFormatCategory() === "in_game") return []
+    return this.formats().find(f => f.code === this.selectedFormat())?.ratings ?? ["0", "1500", "1630", "1760"]
+  })
   matchupRows = computed(() => teamMatchups(this.team(), this.enemies(), { teraIndex: this.teraIndex(), weather: this.weather() }))
   coveredOpponents = computed(() => this.enemies().filter((_, index) => this.matchupRows().some(row => (row.outgoing[index].best ?? 0) > 1)).length)
   threatenedMembers = computed(() => this.matchupRows().filter(row => row.incoming.some(cell => (cell.best ?? 0) > 1)).length)
@@ -325,10 +330,21 @@ export class PokesmithComponent {
         const response = await fetch("/api/usage/meta")
         if (!response.ok) throw new Error("Usage data is unavailable. Manual opponent entry still works.")
         const data = await response.json()
-        const rows = (data.formats ?? []).flatMap((group: { entries: UsageFormat[] }) => group.entries ?? []) as UsageFormat[]
-        const formats = rows.filter(row => row.code.includes("vgc") && row.ratings?.length)
+        const groups = (data.formats ?? []) as { month?: string; entries?: UsageFormat[] }[]
+        const currentGroup = groups.find(group => group.month === data.default_month) ?? groups[0]
+        const rows = currentGroup?.entries ?? groups.flatMap(group => group.entries ?? [])
+        const formats = rows.filter(row =>
+          row.category === "in_game"
+            ? row.code.includes("vgc") || row.name.toLowerCase().includes("vgc")
+            : (row.category === undefined || row.category === "showdown") && row.code.includes("vgc") && row.ratings?.length
+        )
         this.formats.set(formats)
-        this.selectedFormat.set(formats.some(row => row.code === data.default_format) ? data.default_format : (formats[0]?.code ?? ""))
+        const preferred =
+          formats.find(row => row.code === data.default_format && row.category === "in_game") ??
+          formats.find(row => row.category === "in_game") ??
+          formats.find(row => row.code === data.default_format) ??
+          formats[0]
+        this.selectedFormat.set(preferred?.code ?? "")
         this.month.set(data.default_month ?? "")
         this.metaLoaded = true
         this.usageError.set("")
@@ -343,7 +359,7 @@ export class PokesmithComponent {
 
   changeFormat(value: string): void {
     this.selectedFormat.set(value)
-    if (!this.activeRatings().includes(this.rating())) this.rating.set(this.activeRatings()[0] ?? "0")
+    if (this.selectedFormatCategory() !== "in_game" && !this.activeRatings().includes(this.rating())) this.rating.set(this.activeRatings()[0] ?? "0")
     this.resetEstimates()
   }
 
@@ -381,8 +397,17 @@ export class PokesmithComponent {
       const month = this.month()
       const rating = this.rating()
       if (!format) throw new Error("Choose an available usage format first.")
-      const query = new URLSearchParams({ species: enemy.species, format, month, rating })
-      const response = await fetch(`/api/usage/pokemon?${query}`)
+      const category = this.selectedFormatCategory()
+      const query = new URLSearchParams({ species: enemy.species, format })
+      let endpoint: string
+      if (category === "in_game") {
+        endpoint = `/api/usage/champions?${query}`
+      } else {
+        query.set("month", month)
+        query.set("rating", rating)
+        endpoint = `/api/usage/pokemon?${query}`
+      }
+      const response = await fetch(endpoint)
       if (!response.ok) throw new Error(`No usage data for ${enemy.species} in this format. Enter known moves manually.`)
       const summary = normalizeUsage(await response.json())
       if (!this.enemies().includes(enemy) || this.pendingUsage.get(enemy.species) !== token || format !== this.selectedFormat() || rating !== this.rating()) return

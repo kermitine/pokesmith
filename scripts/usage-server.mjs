@@ -21,6 +21,12 @@ const contentTypes = {
 export function upstreamUrl(requestUrl) {
   const url = new URL(requestUrl, "http://localhost")
   if (url.pathname === "/api/usage/meta") return `${source}/api/v1/meta`
+  if (url.pathname === "/api/usage/champions") {
+    const format = url.searchParams.get("format") ?? ""
+    const species = url.searchParams.get("species") ?? ""
+    if (!/^[a-z0-9]{3,90}$/.test(format) || !species || species.length > 80 || /[\x00-\x1f/\\]/.test(species)) throw new Error("Invalid usage query.")
+    return `${source}/api/v1/champions/${format}/${encodeURIComponent(species)}`
+  }
   if (url.pathname !== "/api/usage/pokemon") return null
   const format = url.searchParams.get("format") ?? ""
   const rating = url.searchParams.get("rating") ?? ""

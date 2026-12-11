@@ -1333,6 +1333,12 @@ body:has(.smith-app) {
   .usage-controls label:first-child {
     flex: 1;
   }
+  .usage-controls .usage-source-label {
+    align-self: flex-end;
+    padding-bottom: 10px;
+    color: #b8a9cb;
+    font-size: 10px;
+  }
   .usage-controls select {
     width: 100%;
     max-width: 100%;

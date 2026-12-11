@@ -56,6 +56,7 @@ export interface UsageSummary {
   month: string
   format: string
   rating: string
+  category?: "in_game" | "showdown"
   spreads?: { nature: string; investment: StatsTable; system: "ev" | "sp"; percent: number }[]
 }
 
@@ -272,6 +273,7 @@ export function normalizeUsage(payload: unknown): UsageSummary {
         })
       : []
   const format = String(data["format"] ?? "")
+  const category: "in_game" | "showdown" = data["category"] === "in_game" ? "in_game" : "showdown"
   const system: "sp" | "ev" = format.includes("champions") ? "sp" : "ev"
   const spreads = choices(data["spreads_list"])
     .flatMap(choice => {
@@ -283,7 +285,16 @@ export function normalizeUsage(payload: unknown): UsageSummary {
       return [{ nature, investment: { hp, atk, def, spa, spd, spe }, system, percent: choice.percent }]
     })
     .sort((a, b) => b.percent - a.percent)
-  return { moves: choices(data["moves_list"]), abilities: choices(data["abilities_list"]), items: choices(data["items_list"]), month: String(data["month"] ?? ""), format, rating: String(data["rating"] ?? ""), spreads }
+  return {
+    moves: choices(data["moves_list"]),
+    abilities: choices(data["abilities_list"]),
+    items: choices(data["items_list"]),
+    month: String(data["month"] ?? data["updated"] ?? ""),
+    format,
+    rating: String(data["rating"] ?? ""),
+    category,
+    spreads
+  }
 }
 
 export function defensiveFits(team: TeamSet[], opponents: TeamSet[], options: AnalysisOptions = {}): { set: TeamSet; worst: number; checks: { species: string; move: string; multiplier: number }[]; unknown: boolean }[] {
