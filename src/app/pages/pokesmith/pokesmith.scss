@@ -4,6 +4,428 @@ body:has(.smith-app) {
 }
 
 .smith-app {
+  .strategy-panel,
+  .bring-panel {
+    padding: 24px;
+    min-width: 0;
+  }
+  .strategy-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 18px;
+  }
+  .strategy-heading h2 {
+    font-size: 25px;
+    margin: 4px 0 8px;
+    letter-spacing: -0.6px;
+  }
+  .strategy-heading > div > p:last-child {
+    margin: 0;
+    color: #c6b4d9;
+    font-size: 15px;
+  }
+  .analysis-tag {
+    background: #30213f;
+    color: #d9b8ff;
+    border: 1px solid #513567;
+    border-radius: 20px;
+    padding: 7px 12px;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+  .strategy-note,
+  .strategy-footnote {
+    color: #bba8cd;
+    font-size: 13px;
+    line-height: 1.7;
+    margin: 18px 0;
+  }
+  .strategy-footnote {
+    margin-bottom: 0;
+  }
+  .mode-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .mode-card {
+    border: 1px solid #533969;
+    border-radius: 12px;
+    padding: 18px;
+    background: linear-gradient(140deg, #35204477, #231b30 70%);
+  }
+  .mode-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .mode-title h3 {
+    margin: 0;
+    font-size: 17px;
+    color: #efe0ff;
+  }
+  .mode-title > span {
+    color: #ceb0e8;
+    font-size: 12px;
+    border: 1px solid #5f4275;
+    border-radius: 5px;
+    padding: 3px 6px;
+  }
+  .mode-card p {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #d1bfdc;
+    margin: 12px 0;
+  }
+  .mode-evidence {
+    padding: 0;
+    list-style: none;
+    margin: 10px 0;
+  }
+  .mode-evidence li {
+    color: #c69ded;
+    font-size: 12px;
+    margin-top: 5px;
+    overflow-wrap: anywhere;
+  }
+  .mode-card .mode-watch {
+    margin-bottom: 0;
+    border-top: 1px solid #483252;
+    padding-top: 12px;
+    color: #bea9ce;
+    font-size: 13px;
+  }
+  .mode-watch b {
+    color: #e4ca94;
+    display: block;
+    margin-bottom: 3px;
+  }
+  .strategy-empty {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #cbb6df;
+    padding: 15px;
+    border: 1px dashed #624679;
+    border-radius: 9px;
+    grid-column: 1/-1;
+    margin: 0;
+  }
+  .role-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 18px;
+    align-items: start;
+  }
+  .role-card {
+    border: 1px solid #43314f;
+    border-radius: 9px;
+    background: #1a1423;
+    min-width: 0;
+  }
+  .role-card summary {
+    cursor: pointer;
+    padding: 12px;
+    list-style: none;
+  }
+  .role-pokemon {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .role-pokemon img {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+  }
+  .role-pokemon small {
+    margin-left: auto;
+    color: #b39cc7;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .role-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin: 8px 0;
+  }
+  .role-chips > span {
+    background: #2f243d;
+    color: #d4bee9;
+    border-radius: 4px;
+    padding: 3px 7px;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+  .role-chips .role-unknown {
+    background: transparent;
+    color: #ad96c1;
+    padding-left: 0;
+  }
+  .role-details-hint {
+    color: #b78adb;
+    font-size: 12px;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .role-evidence {
+    margin: 0;
+    padding: 0 15px 14px;
+    list-style: none;
+  }
+  .role-evidence li {
+    border-top: 1px solid #372940;
+    padding: 10px 0 0;
+    margin-top: 7px;
+    font-size: 13px;
+  }
+  .role-evidence li strong {
+    color: #e0c8f2;
+  }
+  .role-evidence li span {
+    display: block;
+    color: #bda3cf;
+    font-size: 12px;
+    margin-top: 4px;
+  }
+  .bring-availability,
+  .plan-assumptions,
+  .plan-method {
+    background: #21192d;
+    border: 1px solid #443152;
+    border-radius: 9px;
+    padding: 12px 15px;
+    margin: 12px 0;
+    font-size: 13px;
+    color: #cbb4dd;
+  }
+  .bring-availability summary,
+  .plan-assumptions summary,
+  .plan-method summary {
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .bring-availability p,
+  .plan-method p {
+    color: #bca5cd;
+    line-height: 1.8;
+  }
+  .bring-availability .availability {
+    padding: 5px 0;
+    font-size: 14px;
+  }
+  .plan-assumptions li {
+    line-height: 1.7;
+    margin-top: 8px;
+  }
+  .bring-plans {
+    display: grid;
+    gap: 12px;
+    margin: 18px 0;
+  }
+  .bring-plan {
+    border-radius: 12px;
+    border: 1px solid #4d375d;
+    background: #20192b;
+    min-width: 0;
+  }
+  .bring-plan.primary-plan {
+    border-color: #8d59b6;
+    background: linear-gradient(130deg, #342041 0, #22192f 50%);
+  }
+  .bring-plan > summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 17px;
+    list-style: none;
+    cursor: pointer;
+  }
+  .plan-rank {
+    color: #d3a3fc;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .primary-plan .plan-rank {
+    background: #64418b;
+    border-radius: 5px;
+    padding: 5px 9px;
+    color: #f4e7ff;
+  }
+  .plan-summary-names {
+    color: #f0e0ff;
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .plan-summary-names small {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    color: #b9a3cc;
+    font-weight: 400;
+  }
+  .plan-coverage {
+    margin-left: auto;
+    color: #b4dccb;
+    font-size: 12px;
+  }
+  .plan-body {
+    padding: 0 18px 18px;
+  }
+  .plan-roster {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    border-top: 1px solid #573963;
+    padding-top: 18px;
+  }
+  .plan-body h3 {
+    margin: 0 0 10px;
+    color: #c6a6e0;
+    font-size: 13px;
+    letter-spacing: 0.3px;
+  }
+  .plan-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .plan-pair > span {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #18131f88;
+    border: 1px solid #4a355a;
+    border-radius: 9px;
+    padding: 8px 5px 12px;
+    text-align: center;
+  }
+  .plan-pair img {
+    width: 70px;
+    height: 64px;
+    object-fit: contain;
+  }
+  .plan-pair strong {
+    color: #e8d8f5;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+  }
+  .plan-pair small {
+    font-size: 12px;
+    color: #c5a1e7;
+    margin-top: 5px;
+  }
+  .plan-explanations {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 22px;
+    margin-top: 20px;
+  }
+  .plan-body ul {
+    padding-left: 18px;
+    margin: 0;
+  }
+  .plan-body li {
+    color: #cdb9dc;
+    font-size: 14px;
+    line-height: 1.7;
+    margin-top: 8px;
+  }
+  .plan-cautions {
+    background: #372b2e88;
+    border: 1px solid #66503f;
+    border-radius: 9px;
+    padding: 15px;
+    margin-top: 18px;
+  }
+  .plan-contributions {
+    margin-top: 18px;
+    border-top: 1px solid #4a355a;
+    padding-top: 14px;
+  }
+  .plan-contributions > summary {
+    color: #c9a7e9;
+    font-size: 13px;
+  }
+  .plan-contributions li strong {
+    color: #e4cef5;
+  }
+  .plan-cautions h3 {
+    color: #e5c78f;
+  }
+  .plan-cautions li {
+    color: #d4c2b3;
+    font-size: 13px;
+  }
+  .plan-omitted {
+    font-size: 13px;
+    line-height: 1.7;
+    color: #bfa8d0;
+    margin: 16px 0 0;
+  }
+  .plan-method {
+    margin-bottom: 0;
+  }
+  .plan-method a {
+    color: #d4acfa;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  @media (max-width: 1100px) {
+    .mode-grid {
+      grid-template-columns: 1fr;
+    }
+    .strategy-heading {
+      flex-wrap: wrap;
+    }
+  }
+  @media (max-width: 600px) {
+    .strategy-panel,
+    .bring-panel {
+      padding: 18px;
+    }
+    .strategy-heading h2 {
+      font-size: 22px;
+    }
+    .analysis-tag {
+      font-size: 12px;
+    }
+    .role-grid,
+    .plan-explanations {
+      grid-template-columns: 1fr;
+    }
+    .plan-roster {
+      gap: 10px;
+    }
+    .plan-pair {
+      grid-template-columns: 1fr;
+    }
+    .plan-pair img {
+      height: 55px;
+    }
+    .plan-coverage {
+      margin-left: 0;
+    }
+    .plan-summary-names {
+      width: 100%;
+      font-size: 14px;
+    }
+    .bring-plan > summary {
+      gap: 8px;
+    }
+    .plan-body {
+      padding: 0 12px 15px;
+    }
+  }
+}
+
+.smith-app {
   & {
     display: block;
     color: #eee6fa;

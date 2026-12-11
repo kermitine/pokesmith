@@ -80,6 +80,19 @@ Usage percentages describe move inclusion, not a prediction of the next action. 
 
 Defensive fits compare all entered opponents' damaging moves against eligible team members. Uncheck members that are active, fainted, or not brought. This is a **type-based screen**, not a safe-switch survival calculator: it does not model HP, investment, damage rolls, speed, targeting, status pressure, or the full sequence of switch-in effects. Use the retained Damage calculator for detailed calculations.
 
+## Team strategy and bring-four suggestions
+
+**Team matchup** also includes **Their game plan** and **Suggested leads & backline**. Both update automatically as you add opponents, load usage, edit known sets, or change your team. The coverage grids remain below these sections.
+
+- Strategy cards identify possible Trick Room, Tailwind, weather, Psychic Terrain, setup, Dondozo/Commander, and fast-pressure modes. Individual opponent cards show speed control, redirection, Fake Out, priority, spread attacks, disruption, screens, sustain, pivots, stat-drop punishment, and other support roles. Expand a card to see its evidence.
+- Evidence distinguishes entered fields, estimated fields, common move alternatives, and base-stat profiles. A supported move with at least 10% inclusion can flag an alternative role outside an estimated four-move set, without adding a fifth move to the coverage calculations. Supplied move lists suppress these alternatives. Familiar species names alone do not establish a setter or moveset; the Dondozo/Tatsugiri pairing is explicitly conditional on Commander.
+- The planner compares every group of four and every lead pair within each group: 90 plans for six available members. It presents a top suggestion and alternatives, each with **two leads**, **two in back**, members to leave out, coverage explanations, opening tools, and remaining concerns. Use **Choose available team members** to exclude a member from this team-preview calculation. This is independent of defensive-fit availability.
+- Rankings favor team-wide offensive coverage and defensive typing, then adjust for complementary coverage, backline options, support combinations, and responses to possible opposing modes. The screen flags problems such as a live Trick Room plan, missing anti-setup tools, priority protection, shared lead weaknesses, and Intimidate activating a stat-drop ability. Common alternatives influence strategic warnings, not the actual move grid.
+
+These are deterministic, explainable heuristics, **not win probabilities or a battle search**. Speed roles use base Speed (60 or less for slow attackers, 100 or more for fast attackers), without calculating EVs, IVs, nature, or effective Speed. The ranking does not simulate turn order, damage, HP, opponent lead selection, switching sequences, or every move interaction. Missing attacks receive no defensive safety credit. Tera and weather previews affect coverage; strategy modes describe potential setups rather than assuming those field conditions are already active. Check important damage and survival questions in the retained calculator.
+
+The design follows the team-preview principles in [Aaron Zheng's VGC Guide](https://www.vgcguide.com/team-preview): identify possible opposing combinations, select a coherent group of four, and give the lead and backline a purpose. Mechanics and species profiles use the pinned upstream data; usage comes from the selected MunchStats format and rating.
+
 ## Matchup assumptions
 
 - Coverage uses the imported moves, not every move a species could learn. Status and fixed-damage moves do not count as super-effective coverage.

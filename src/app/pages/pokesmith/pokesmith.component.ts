@@ -4,6 +4,8 @@ import { RouterLink } from "@angular/router"
 import { getPokemonData } from "@data/pokemon-data"
 import { applyCommonSet, editOpponentSet, restoreKnownSet } from "../../../domain/pokesmith/opponent-scout"
 import { MatchupCell, teamMatchups } from "../../../domain/pokesmith/team-matchup"
+import { analyzeTeamStrategy, evidenceLabel } from "../../../domain/pokesmith/team-strategy"
+import { recommendBring } from "../../../domain/pokesmith/bring-plan"
 import {
   ALL_SPECIES,
   ALL_TYPES,
@@ -41,6 +43,7 @@ export class PokesmithComponent {
   readonly species = ALL_SPECIES
   readonly label = multiplierLabel
   readonly effectiveTypes = effectiveTypes
+  readonly evidenceLabel = evidenceLabel
   readonly matchupDirections = [
     { incoming: false, title: "Your coverage", subtitle: "Your moves into each opposing Pokémon", id: "outgoing-title" },
     { incoming: true, title: "Their coverage against your team", subtitle: "Your weaknesses to their common or supplied moves", id: "incoming-title" }
@@ -59,6 +62,7 @@ export class PokesmithComponent {
   teraIndex = signal(-1)
   weather = signal("")
   excluded = signal<number[]>([])
+  planExcluded = signal<number[]>([])
   usage = signal<Record<string, UsageSummary>>({})
   usageLoading = signal<string[]>([])
   usageError = signal("")
@@ -109,6 +113,8 @@ export class PokesmithComponent {
   coveredOpponents = computed(() => this.enemies().filter((_, index) => this.matchupRows().some(row => (row.outgoing[index].best ?? 0) > 1)).length)
   threatenedMembers = computed(() => this.matchupRows().filter(row => row.incoming.some(cell => (cell.best ?? 0) > 1)).length)
   knownOpponents = computed(() => this.enemies().filter(enemy => enemy.moves.length > 0).length)
+  opponentStrategy = computed(() => analyzeTeamStrategy(this.enemies(), this.usage()))
+  recommendations = computed(() => recommendBring(this.team(), this.enemies(), { teraIndex: this.teraIndex(), weather: this.weather(), excluded: this.planExcluded(), usage: this.usage() }))
 
   constructor() {
     afterNextRender(() => {
@@ -132,6 +138,7 @@ export class PokesmithComponent {
       this.selected.set(0)
       this.teraIndex.set(-1)
       this.excluded.set([])
+      this.planExcluded.set([])
       this.search.set("")
       this.error.set("")
       this.notice.set(`Imported ${team.length} Pokémon. Select a team member to explore its matchups.`)
@@ -157,6 +164,7 @@ export class PokesmithComponent {
     this.teraIndex.set(-1)
     this.selected.set(0)
     this.excluded.set([])
+    this.planExcluded.set([])
     try {
       localStorage.removeItem("pokesmith-team-v1")
     } catch {
@@ -172,6 +180,9 @@ export class PokesmithComponent {
   }
   toggleExcluded(index: number): void {
     this.excluded.update(values => (values.includes(index) ? values.filter(v => v !== index) : [...values, index]))
+  }
+  togglePlanExcluded(index: number): void {
+    this.planExcluded.update(values => (values.includes(index) ? values.filter(v => v !== index) : [...values, index]))
   }
   sprite(name: string): string {
     return `assets/sprites/pokemon-home/${encodeURIComponent(name === "Type: Null" ? "Type-Null" : name)}.webp`

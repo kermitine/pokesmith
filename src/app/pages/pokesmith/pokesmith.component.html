@@ -198,6 +198,205 @@
               </section>
 
               @if (enemies().length) {
+                <section class="panel strategy-panel" aria-labelledby="strategy-title">
+                  <div class="strategy-heading">
+                    <div>
+                      <p class="eyebrow">MATCHUP INTELLIGENCE</p>
+                      <h2 id="strategy-title">Their game plan</h2>
+                      <p>Possible win conditions and the tools that enable them.</p>
+                    </div>
+                    <span class="analysis-tag">{{ opponentStrategy().modes.length }} possible modes</span>
+                  </div>
+                  <p class="strategy-note">
+                    Strategies are inferred from sets and team combinations. “Common alternative” means a move with at least 10% usage outside a generated set; it is not an extra confirmed move. Entered moves override alternatives.
+                  </p>
+                  <div class="mode-grid">
+                    @for (mode of opponentStrategy().modes; track mode.id) {
+                      <article class="mode-card">
+                        <div class="mode-title">
+                          <h3>{{ mode.title }}</h3>
+                          <span>{{ mode.source }}</span>
+                        </div>
+                        <p>{{ mode.plan }}</p>
+                        <ul class="mode-evidence">
+                          @for (evidence of mode.evidence; track $index) {
+                            <li>{{ evidence }}</li>
+                          }
+                        </ul>
+                        <p class="mode-watch"><b>Watch for</b> {{ mode.watch }}</p>
+                      </article>
+                    } @empty {
+                      <p class="strategy-empty">No defining team mode is established yet. Review individual roles below, or enter more moves and abilities to reveal possible combinations.</p>
+                    }
+                  </div>
+                  <div class="role-grid" aria-label="Roles by opponent">
+                    @for (member of opponentStrategy().members; track member.index) {
+                      <details class="role-card">
+                        <summary>
+                          <span class="role-pokemon"
+                            ><img [src]="sprite(member.set.species)" alt="" /><strong>{{ member.set.species }}</strong
+                            ><small>Base Spe {{ member.baseSpeed }}</small></span
+                          >
+                          <span class="role-chips">
+                            @for (role of member.roles; track role.id) {
+                              <span>{{ role.label }}</span>
+                            } @empty {
+                              <span class="role-unknown">{{ member.set.moves.length ? "No specialized role identified" : "Moves unknown" }}</span>
+                            }
+                          </span>
+                          <span class="role-details-hint">View evidence</span>
+                        </summary>
+                        <ul class="role-evidence">
+                          @for (role of member.roles; track role.id) {
+                            <li>
+                              <strong>{{ role.label }}</strong>
+                              @for (evidence of role.evidence; track $index) {
+                                <span>{{ evidenceLabel(evidence) }}</span>
+                              }
+                            </li>
+                          } @empty {
+                            <li>Enter this opponent's moves and ability to identify its tools.</li>
+                          }
+                        </ul>
+                      </details>
+                    }
+                  </div>
+                  <p class="strategy-footnote">Speed profiles use base stats, not calculated turn order. A setter may support multiple modes; listed ideas do not predict which four your opponent will bring.</p>
+                </section>
+
+                <section class="panel bring-panel" aria-labelledby="bring-title">
+                  <div class="strategy-heading">
+                    <div>
+                      <p class="eyebrow">YOUR TEAM PREVIEW</p>
+                      <h2 id="bring-title">Suggested leads & backline</h2>
+                      <p>Two to lead. Two in back. A reason for each plan.</p>
+                    </div>
+                    <span class="analysis-tag">{{ recommendations().evaluated }} combinations compared</span>
+                  </div>
+                  <p class="strategy-note">
+                    Ranked using coverage, defensive typing, support combinations, and answers to their possible modes. Suggestions use your current Tera and weather previews; they are a starting point, without damage rolls, exact Speed, or predicted
+                    opposing leads.
+                  </p>
+                  <details class="bring-availability">
+                    <summary>Choose available team members</summary>
+                    <p>Uncheck a member to exclude it from these bring-four suggestions. This is separate from the switch-in availability list.</p>
+                    <div class="availability">
+                      @for (member of team(); track $index; let index = $index) {
+                        <label><input type="checkbox" [attr.aria-label]="'Consider ' + member.species + ' for bring four'" [checked]="!planExcluded().includes(index)" (change)="togglePlanExcluded(index)" />{{ member.species }}</label>
+                      }
+                    </div>
+                  </details>
+                  @if (recommendations().warnings.length) {
+                    <details class="plan-assumptions">
+                      <summary>{{ recommendations().warnings.length }} data & preview assumptions</summary>
+                      <ul>
+                        @for (warning of recommendations().warnings; track $index) {
+                          <li>{{ warning }}</li>
+                        }
+                      </ul>
+                    </details>
+                  }
+                  <div class="bring-plans">
+                    @for (plan of recommendations().plans; track $index; let rank = $index) {
+                      <details class="bring-plan" [class.primary-plan]="rank === 0" [open]="rank === 0">
+                        <summary>
+                          <span class="plan-rank">{{ rank === 0 ? "Top suggestion" : "Alternative " + rank }}</span>
+                          <span class="plan-summary-names"
+                            >{{ team()[plan.leads[0]].species }} + {{ team()[plan.leads[1]].species }}<small>Back: {{ team()[plan.back[0]].species }} + {{ team()[plan.back[1]].species }}</small></span
+                          >
+                          <span class="plan-coverage">{{ plan.covered }}/{{ enemies().length }} SE coverage</span>
+                        </summary>
+                        <div class="plan-body">
+                          <div class="plan-roster">
+                            <div>
+                              <h3>Lead two</h3>
+                              <div class="plan-pair">
+                                @for (index of plan.leads; track index) {
+                                  <span
+                                    ><img [src]="sprite(team()[index].species)" alt="" /><strong>{{ team()[index].species }}</strong>
+                                    @if (teraIndex() === index) {
+                                      <small>Tera {{ team()[index].teraType }}</small>
+                                    }
+                                  </span>
+                                }
+                              </div>
+                            </div>
+                            <div>
+                              <h3>Two in back</h3>
+                              <div class="plan-pair">
+                                @for (index of plan.back; track index) {
+                                  <span
+                                    ><img [src]="sprite(team()[index].species)" alt="" /><strong>{{ team()[index].species }}</strong>
+                                    @if (teraIndex() === index) {
+                                      <small>Tera {{ team()[index].teraType }}</small>
+                                    }
+                                  </span>
+                                }
+                              </div>
+                            </div>
+                          </div>
+                          <div class="plan-explanations">
+                            <div>
+                              <h3>Why these four</h3>
+                              <ul>
+                                @for (reason of plan.reasons; track $index) {
+                                  <li>{{ reason }}</li>
+                                }
+                              </ul>
+                            </div>
+                            <div>
+                              <h3>Opening tools</h3>
+                              <ul>
+                                @for (idea of plan.opening; track $index) {
+                                  <li>{{ idea }}</li>
+                                }
+                              </ul>
+                            </div>
+                          </div>
+                          <details class="plan-contributions">
+                            <summary>Each member's job</summary>
+                            <ul>
+                              @for (contribution of plan.contributions; track contribution.index) {
+                                <li>
+                                  <strong>{{ team()[contribution.index].species }}:</strong> {{ contribution.text }}
+                                </li>
+                              }
+                            </ul>
+                          </details>
+                          @if (plan.cautions.length) {
+                            <div class="plan-cautions">
+                              <h3>Still needs a plan</h3>
+                              <ul>
+                                @for (caution of plan.cautions; track $index) {
+                                  <li>{{ caution }}</li>
+                                }
+                              </ul>
+                            </div>
+                          }
+                          @if (plan.omitted.length) {
+                            <p class="plan-omitted">
+                              <b>Leave out for this plan:</b>
+                              @for (index of plan.omitted; track index; let last = $last) {
+                                {{ team()[index].species }}{{ last ? "" : ", " }}
+                              }
+                            </p>
+                          }
+                        </div>
+                      </details>
+                    } @empty {
+                      <p class="strategy-empty" role="status">{{ recommendations().message }}</p>
+                    }
+                  </div>
+                  <details class="plan-method">
+                    <summary>How suggestions work</summary>
+                    <p>
+                      For six available members, the planner compares all 15 groups of four and all six lead pairs per group (90 plans). Coverage and typing carry the most weight; support synergy, backline coverage, and strategic answers adjust the
+                      ranking. Alternatives use different lead pairs, including a different group of four when available. No win probability is calculated. Roles use the pinned game data and the selected MunchStats source.
+                    </p>
+                    <p>Team-preview principles: <a href="https://www.vgcguide.com/team-preview" target="_blank" rel="noopener noreferrer">Aaron Zheng's VGC Guide</a>. Use the Damage calculator to check critical KOs and survival before committing.</p>
+                  </details>
+                </section>
+
                 <div class="matchup-summary" aria-label="Team matchup summary">
                   <div>
                     <strong
