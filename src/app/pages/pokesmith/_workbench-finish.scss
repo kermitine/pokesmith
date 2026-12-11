@@ -290,7 +290,7 @@
       background: #563d73;
     }
     .live-shell .battle-portrait {
-      flex: 1 1 0;
+      flex: 1 0 52%;
       min-height: 0;
       position: relative;
       margin: 2px 0;
@@ -322,8 +322,8 @@
     }
     .live-shell .battle-render img {
       display: block;
-      width: min(100%, 220px);
-      height: min(100%, 185px);
+      width: min(100%, 240px);
+      height: min(100%, 220px);
       object-fit: contain;
       object-position: center bottom;
       filter: drop-shadow(0 4px 4px #0005);
@@ -378,14 +378,23 @@
       background: linear-gradient(to right, #d39687 var(--hp-value), #11151b var(--hp-value));
     }
     .live-shell .compact-matchups {
-      --type-icon-size: 22px;
-      --type-label-width: 80px;
+      --type-icon-size: 18px;
+      --type-label-width: 72px;
       --type-label-size: 11px;
-      min-height: calc(3 * var(--type-icon-size) + 4px);
+      display: grid;
+      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+      min-height: 0;
       align-content: start;
       margin: 3px 0;
       overflow-y: auto;
+      overscroll-behavior: contain;
+      cursor: auto;
       scrollbar-width: thin;
+      scrollbar-color: #6a7281 transparent;
+    }
+    .live-shell .compact-matchups:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
     }
     .live-shell .compact-matchups .card-matchup-row {
       grid-template-columns: var(--type-label-width) minmax(0, 1fr);
@@ -619,6 +628,20 @@
       .live-shell .live-board {
         gap: 6px;
       }
+      .live-shell .battle-portrait {
+        flex-basis: 46%;
+      }
+      .live-shell .compact-matchups {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 5px;
+      }
+      .live-shell .compact-matchups .card-defenses .card-matchup-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 2px;
+      }
+      .live-shell .compact-matchups .card-matchup-row > strong {
+        line-height: 1.25;
+      }
       .live-shell .battle-zones,
       .live-shell .battle-side-own .battle-zones {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -766,7 +789,6 @@
       }
       .live-shell .compact-matchups {
         --type-icon-size: 17px;
-        --type-label-width: 58px;
         --type-label-size: 10px;
       }
       .live-shell .live-mobile-nav button {

@@ -56,7 +56,7 @@
                         [class.compact-card]="zone.id === 'bench' || zone.id === 'reserve'"
                         [attr.data-species]="name"
                         [attr.data-side]="side.id"
-                        title="Drag anywhere on the card to reposition">
+                        title="Drag the card to reposition">
                         <div class="battle-card-heading">
                           @if (zone.id === "bench" || zone.id === "reserve") {
                             <img [src]="sprite(displayName(side.id, name))" alt="" />
@@ -566,7 +566,14 @@
 <ng-template #matchups let-side="side" let-name="name" let-compact="compact">
   @let defensiveTypes = defenseProfile(side, name);
   @let coverage = coverageProfile(side, name);
-  <div class="card-matchups" [class.compact-matchups]="compact" role="group" [attr.aria-label]="'Type matchups for ' + displayName(side, name)">
+  <div
+    class="card-matchups"
+    [class.compact-matchups]="compact"
+    role="group"
+    [attr.aria-label]="'Type matchups for ' + displayName(side, name)"
+    [attr.tabindex]="compact ? 0 : null"
+    (mousedown)="compact ? $event.stopPropagation() : null"
+    (touchstart)="compact ? $event.stopPropagation() : null">
     <div class="card-defenses">
       @for (row of matchupRows; track row.key) {
         @if (row.key !== "immunities" || defensiveTypes[row.key].length) {
