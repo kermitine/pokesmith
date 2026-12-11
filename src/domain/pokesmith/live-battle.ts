@@ -38,15 +38,15 @@ export interface CombatState extends MegaState {
 export interface LiveField {
   weather: Weather | ""
   terrain: Terrain | ""
-  room: number
-  ownTailwind: number
-  enemyTailwind: number
+  room: boolean
+  ownTailwind: boolean
+  enemyTailwind: boolean
   ownReflect: boolean
   enemyReflect: boolean
   ownScreen: boolean
   enemyScreen: boolean
-  ownVeil?: boolean
-  enemyVeil?: boolean
+  ownVeil: boolean
+  enemyVeil: boolean
   ownWideGuard: boolean
   enemyWideGuard: boolean
   ownRedirect: string
@@ -111,13 +111,15 @@ export const defaultCombatState = (): CombatState => ({ hp: 100, status: "", boo
 export const defaultLiveField = (): LiveField => ({
   weather: "",
   terrain: "",
-  room: 0,
-  ownTailwind: 0,
-  enemyTailwind: 0,
+  room: false,
+  ownTailwind: false,
+  enemyTailwind: false,
   ownReflect: false,
   enemyReflect: false,
   ownScreen: false,
   enemyScreen: false,
+  ownVeil: false,
+  enemyVeil: false,
   ownWideGuard: false,
   enemyWideGuard: false,
   ownRedirect: "",
@@ -237,8 +239,8 @@ export function liveSpeedField(context: LiveContext, side: BattleSide): Field {
     gameType: "Doubles",
     weather: weatherSuppressed ? undefined : context.field.weather || undefined,
     terrain: context.field.terrain || undefined,
-    attackerSide: { isTailwind: context.field[side === "own" ? "ownTailwind" : "enemyTailwind"] > 0 },
-    defenderSide: { isTailwind: context.field[side === "own" ? "enemyTailwind" : "ownTailwind"] > 0 }
+    attackerSide: { isTailwind: context.field[side === "own" ? "ownTailwind" : "enemyTailwind"] },
+    defenderSide: { isTailwind: context.field[side === "own" ? "enemyTailwind" : "ownTailwind"] }
   })
 }
 
@@ -338,7 +340,7 @@ function fieldFor(context: LiveContext, side: BattleSide, attackerName: string, 
     isTabletsOfRuin: ability("Tablets of Ruin"),
     isVesselOfRuin: ability("Vessel of Ruin"),
     attackerSide: {
-      isTailwind: field[side === "own" ? "ownTailwind" : "enemyTailwind"] > 0,
+      isTailwind: field[side === "own" ? "ownTailwind" : "enemyTailwind"],
       isHelpingHand: !!stateFor(context, side, attackerName).helpingHand,
       isBattery: ownPartner.some(p => p.ability === "Battery"),
       isPowerSpot: ownPartner.some(p => p.ability === "Power Spot"),
@@ -346,7 +348,7 @@ function fieldFor(context: LiveContext, side: BattleSide, attackerName: string, 
       isFlowerGift: ownPartner.some(p => p.ability === "Flower Gift")
     },
     defenderSide: {
-      isTailwind: field[targetSide === "own" ? "ownTailwind" : "enemyTailwind"] > 0,
+      isTailwind: field[targetSide === "own" ? "ownTailwind" : "enemyTailwind"],
       isReflect: field[targetSide === "own" ? "ownReflect" : "enemyReflect"],
       isLightScreen: field[targetSide === "own" ? "ownScreen" : "enemyScreen"],
       isAuroraVeil: field[targetSide === "own" ? "ownVeil" : "enemyVeil"],
@@ -519,8 +521,8 @@ const sleepMoves = new Set(["Spore", "Sleep Powder", "Hypnosis", "Lovely Kiss", 
 const conditionalAttacks = new Set(["Sucker Punch", "Thunderclap"])
 const speedDropAttacks = new Set(["Icy Wind", "Electroweb", "Bulldoze", "Rock Tomb", "Low Sweep", "Mud Shot", "Glaciate", "Drum Beating"])
 const chargeMoves: Record<string, string> = { "Solar Beam": "Sun", "Solar Blade": "Sun", "Electro Shot": "Rain", "Meteor Beam": "", "Sky Attack": "", "Skull Bash": "", "Phantom Force": "", "Shadow Force": "", Fly: "", Dig: "", Dive: "", Bounce: "" }
-const weatherSetters: Partial<Record<string, Weather>> = { Drought: "Sun", Drizzle: "Rain", "Sand Stream": "Sand", "Snow Warning": "Snow", "Orichalcum Pulse": "Sun", "Desolate Land": "Harsh Sunshine", "Primordial Sea": "Heavy Rain", "Delta Stream": "Strong Winds" }
-const terrainSetters: Partial<Record<string, Terrain>> = { "Grassy Surge": "Grassy", "Misty Surge": "Misty", "Psychic Surge": "Psychic", "Electric Surge": "Electric", "Hadron Engine": "Electric" }
+export const weatherSetters: Partial<Record<string, Weather>> = { Drought: "Sun", Drizzle: "Rain", "Sand Stream": "Sand", "Snow Warning": "Snow", "Orichalcum Pulse": "Sun", "Desolate Land": "Harsh Sunshine", "Primordial Sea": "Heavy Rain", "Delta Stream": "Strong Winds" }
+export const terrainSetters: Partial<Record<string, Terrain>> = { "Grassy Surge": "Grassy", "Misty Surge": "Misty", "Psychic Surge": "Psychic", "Electric Surge": "Electric", "Hadron Engine": "Electric" }
 const setupMoves: Record<string, Partial<StatsTable>> = {
   "Swords Dance": { atk: 2 }, "Nasty Plot": { spa: 2 }, "Calm Mind": { spa: 1, spd: 1 }, "Bulk Up": { atk: 1, def: 1 },
   "Dragon Dance": { atk: 1, spe: 1 }, "Quiver Dance": { spa: 1, spd: 1, spe: 1 }, "Iron Defense": { def: 2 }
@@ -640,8 +642,8 @@ function speedEdge(context: LiveContext, side: BattleSide): number {
 
 function speedControl(context: LiveContext, side: BattleSide, move: string): LiveContext {
   const field = move === "Trick Room"
-    ? { ...context.field, room: context.field.room ? 0 : 5 }
-    : { ...context.field, [side === "own" ? "ownTailwind" : "enemyTailwind"]: 4 }
+    ? { ...context.field, room: !context.field.room }
+    : { ...context.field, [side === "own" ? "ownTailwind" : "enemyTailwind"]: true }
   return { ...context, field }
 }
 

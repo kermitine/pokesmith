@@ -86,15 +86,6 @@
     margin: 0;
     line-height: 1.7;
   }
-  .turn-badge {
-    font-size: 14px;
-    font-weight: 600;
-    background: #593179;
-    border: 1px solid #a16bcb;
-    color: #eee0ff;
-    border-radius: 9px;
-    padding: 8px 14px;
-  }
   .live-toolbar {
     display: flex;
     gap: 12px;
@@ -321,7 +312,16 @@
   .card-coverage {
     display: flex;
     flex: 2 1 100px;
-    flex-wrap: wrap;
+    flex-direction: column;
+  }
+  .card-coverage-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--text);
+    font-size: var(--type-label-size, 11px);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
   }
   .card-matchup-row > strong {
     padding-top: 3px;
@@ -337,9 +337,6 @@
     align-items: center;
     gap: 3px;
     min-width: 0;
-  }
-  .card-coverage .card-matchup-types {
-    display: contents;
   }
   .card-matchup-type {
     display: inline-flex;
@@ -487,23 +484,12 @@
   .cdk-drag-placeholder {
     opacity: 0.2;
   }
-  .live-field {
-    border: 1px solid #5b406b;
-    border-radius: 10px;
-    padding: 15px;
-    background: #211a2d;
-  }
-  .live-field > summary {
-    font-size: 14px;
-  }
-  .live-field-controls,
   .live-stat-fields {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 13px;
     margin-top: 15px;
   }
-  .live-field-controls > label,
   .live-stat-fields > label {
     display: grid;
     gap: 7px;
@@ -511,17 +497,11 @@
     font-size: 12px;
     align-content: start;
   }
-  .live-field-controls select,
-  .live-field-controls input,
   .live-stat-fields select,
   .live-stat-fields input {
     width: 100%;
     min-width: 0;
     font-size: 14px;
-  }
-  .live-field-controls > button {
-    font-size: 12px;
-    line-height: 1.6;
   }
   .live-arena input[type="number"],
   .live-stat-fields input {
@@ -530,22 +510,6 @@
     border: 1px solid #594269;
     border-radius: 6px;
     padding: 8px;
-  }
-  .live-screen-controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px 18px;
-    margin-top: 18px;
-  }
-  .live-screen-controls label {
-    font-size: 12px;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    color: #cdb7dd;
-  }
-  .live-screen-controls input {
-    accent-color: #b677df;
   }
   .live-stat-editor {
     border: 1px solid #9a62c0;
@@ -797,7 +761,6 @@
     color: #ad93bf;
   }
   @media (max-width: 800px) {
-    .live-field-controls,
     .live-stat-fields {
       grid-template-columns: 1fr 1fr;
     }
@@ -835,7 +798,6 @@
     .action-pair {
       grid-template-columns: 1fr;
     }
-    .live-field-controls,
     .live-stat-fields {
       grid-template-columns: 1fr;
     }

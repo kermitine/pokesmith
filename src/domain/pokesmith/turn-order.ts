@@ -132,7 +132,7 @@ export function estimateTurnOrder(context: LiveContext, choices: Record<string, 
       }
     })
   )
-  const compare = (a: TurnOrderEntry, b: TurnOrderEntry): number => b.priority - a.priority || Number(a.last) - Number(b.last) || (context.field.room > 0 ? a.speed - b.speed : b.speed - a.speed)
+  const compare = (a: TurnOrderEntry, b: TurnOrderEntry): number => b.priority - a.priority || Number(a.last) - Number(b.last) || (context.field.room ? a.speed - b.speed : b.speed - a.speed)
   entries.sort(compare)
   entries.forEach((entry, index) => {
     const previous = entries[index - 1]

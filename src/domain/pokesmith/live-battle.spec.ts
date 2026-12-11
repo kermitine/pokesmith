@@ -258,7 +258,7 @@ describe("live damage and action suggestions", () => {
   it("changes effective Speed for Tailwind, paralysis, and priority moves", () => {
     const context = battle("Rillaboom\n- Grassy Glide", "Garchomp\n- Dragon Claw")
     const before = calculateLiveDamage(context, "own", "Rillaboom", "Garchomp", "Grassy Glide")
-    context.field.ownTailwind = 4
+    context.field.ownTailwind = true
     context.field.terrain = "Grassy"
     const after = calculateLiveDamage(context, "own", "Rillaboom", "Garchomp", "Grassy Glide")
     expect(after.speed).toBe(before.speed * 2)

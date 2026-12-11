@@ -51,11 +51,6 @@ body:has(.smith-app.live-mode) {
     letter-spacing: -0.5px;
     white-space: nowrap;
   }
-  .live-shell .turn-badge {
-    font-size: 12px;
-    padding: 5px 10px;
-    white-space: nowrap;
-  }
   .live-shell .live-app-actions {
     display: flex;
     gap: 10px;
@@ -532,32 +527,109 @@ body:has(.smith-app.live-mode) {
     padding: 8px 10px;
   }
   .live-shell .live-field {
-    background: transparent;
-    border: 0;
-    padding: 0;
-  }
-  .live-shell .live-field-controls {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-  .live-shell .live-field-controls > button {
-    grid-column: 1/-1;
-    font-size: 13px;
-  }
-  .live-shell .live-field-controls input,
-  .live-shell .live-field-controls select {
-    border: 1px solid #5a4169;
-    background: #15101d;
-    color: #ecd9fa;
-    border-radius: 6px;
-    padding: 9px;
-    font-size: 14px;
-  }
-  .live-shell .live-screen-controls {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-    margin-top: 20px;
+    gap: 12px;
+
+    .field-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .field-header h2 {
+      margin: 0;
+    }
+    .field-header .text-button {
+      min-height: 32px;
+      font-size: 12px;
+      text-align: end;
+    }
+    .field-room {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+    .field-group {
+      min-inline-size: 0;
+      margin: 0;
+      padding: 0;
+      border: 0;
+    }
+    .field-group legend,
+    .field-side-effects caption {
+      margin: 0 0 5px;
+      padding: 0;
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: start;
+    }
+    .field-choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .field-choice {
+      min-height: 32px;
+      padding: 5px 8px;
+      border: 1px solid #4a515e;
+      border-radius: 5px;
+      background: var(--raised);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.3;
+    }
+    .field-choice:hover {
+      border-color: var(--accent);
+    }
+    .field-choice[aria-pressed="true"] {
+      border-color: #9881b9;
+      background: #373043;
+      color: #eee6f7;
+    }
+    .field-side-effects {
+      table-layout: fixed;
+
+      th,
+      td {
+        padding: 4px;
+        border: 0;
+        border-bottom: 1px solid var(--line);
+        font-size: 12px;
+        text-align: start;
+      }
+      th:first-child {
+        width: 34%;
+        min-width: 0;
+        padding-inline-start: 0;
+      }
+      thead th {
+        background: transparent;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      tbody th {
+        font-weight: 500;
+      }
+    }
+    .field-side-toggle,
+    .field-redirection .field-choice {
+      width: 100%;
+      overflow-wrap: anywhere;
+    }
+    .field-redirection {
+      th,
+      td {
+        border-bottom: 0;
+        vertical-align: top;
+      }
+      small {
+        color: var(--muted);
+        font-size: 11px;
+      }
+    }
   }
   .live-shell .mode-grid,
   .live-shell .role-grid,
@@ -817,10 +889,6 @@ body:has(.smith-app.live-mode) {
     }
     .live-shell .live-app-title > strong {
       font-size: 16px;
-    }
-    .live-shell .turn-badge {
-      padding: 4px 7px;
-      font-size: 11px;
     }
     .live-shell .live-app-actions {
       grid-column: 1/-1;

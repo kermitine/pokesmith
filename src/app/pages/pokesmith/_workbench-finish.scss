@@ -167,13 +167,6 @@
       border-radius: 4px;
       color: #c2c8d2;
     }
-    .live-shell .turn-badge {
-      background: #282d36;
-      border: 0;
-      border-radius: 4px;
-      color: #b9b0cc;
-      font-weight: 500;
-    }
     .live-shell .motion-toggle {
       display: grid;
       place-items: center;
@@ -695,10 +688,6 @@
       }
       .live-shell .live-app-title > strong {
         font-size: 14px;
-      }
-      .live-shell .turn-badge {
-        font-size: 11px;
-        padding: 4px 6px;
       }
       .live-shell .motion-toggle {
         width: 25px;

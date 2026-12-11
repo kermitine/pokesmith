@@ -27,15 +27,15 @@ describe("estimated live turn order", () => {
   it("doubles the correct side's Speed for Tailwind, including simultaneous Tailwinds", () => {
     const context = battle("Pikachu", "Garchomp")
     expect(names(context)).toEqual(["Garchomp", "Pikachu"])
-    context.field.ownTailwind = 4
+    context.field.ownTailwind = true
     expect(names(context)).toEqual(["Pikachu", "Garchomp"])
     expect(estimateTurnOrder(context)[0].speed).toBe(220)
-    context.field.enemyTailwind = 2
+    context.field.enemyTailwind = true
     expect(names(context)).toEqual(["Garchomp", "Pikachu"])
   })
   it("reverses Speed within a bracket under Trick Room, while preserving priority", () => {
     const context = battle()
-    context.field.room = 5
+    context.field.room = true
     expect(names(context)).toEqual(["Torkoal", "Garchomp"])
     expect(names(context, { "own:Garchomp": "Protect" })).toEqual(["Garchomp", "Torkoal"])
     expect(names(context, { "enemy:Torkoal": "Trick Room" })).toEqual(["Garchomp", "Torkoal"])
@@ -45,12 +45,12 @@ describe("estimated live turn order", () => {
     const entries = estimateTurnOrder(context, { "own:Tornadus": "Tailwind", "enemy:Torkoal": "Trick Room" })
     expect(entries.map(p => p.priority)).toEqual([1, -7])
     expect(entries[0].speed).toBe(131)
-    expect(context.field.room).toBe(0)
-    expect(context.field.ownTailwind).toBe(0)
+    expect(context.field.room).toBe(false)
+    expect(context.field.ownTailwind).toBe(false)
   })
   it("groups Speed ties with the same rank in normal and reversed order", () => {
     const context = battle("Pikachu", "Pikachu")
-    for (const room of [0, 3]) {
+    for (const room of [false, true]) {
       context.field.room = room
       expect(estimateTurnOrder(context).map(p => [p.rank, p.tied])).toEqual([
         [1, true],
@@ -69,7 +69,7 @@ describe("estimated live turn order", () => {
     const context = battle()
     context.ownState.Garchomp = { ...defaultCombatState(), status: "par", boosts: { spe: 1 } }
     expect(estimateTurnOrder(context)[0].speed).toBe(126)
-    context.field.ownTailwind = 4
+    context.field.ownTailwind = true
     expect(estimateTurnOrder(context)[0].speed).toBe(253)
   })
   it("uses Choice Scarf until the item is marked gone", () => {
@@ -126,7 +126,7 @@ describe("estimated live turn order", () => {
   })
   it("places Lagging Tail after regular moves within the same bracket under either field", () => {
     const context = battle("Garchomp @ Lagging Tail\n- Protect", "Torkoal")
-    for (const room of [0, 4]) {
+    for (const room of [false, true]) {
       context.field.room = room
       expect(names(context)).toEqual(["Torkoal", "Garchomp"])
       expect(names(context, { "own:Garchomp": "Protect" })).toEqual(["Garchomp", "Torkoal"])

@@ -8,7 +8,7 @@ import { NATURE_DETAILS, getNatureData } from "@data/nature-data"
 import { StatsTable } from "@data/types"
 import { checkIntimidate } from "@calc/engine/pre-damage-effects"
 import { BringPlan } from "../../../domain/pokesmith/bring-plan"
-import { ALL_TYPES, defense, Matchup, moveCoverage, SetStats, TeamSet, UsageSummary } from "../../../domain/pokesmith/team-analysis"
+import { ALL_TYPES, defense, Matchup, moveMultiplier, SetStats, TeamSet, UsageSummary } from "../../../domain/pokesmith/team-analysis"
 import { currentMegaForm, megaAssumption, megaCalculationSet, megaOptions, megaWeather, selectedMegaForm, setMegaForm } from "../../../domain/pokesmith/mega-evolution"
 import { estimateTurnOrder } from "../../../domain/pokesmith/turn-order"
 import { BattleSpriteComponent } from "./battle-sprite.component"
@@ -30,7 +30,9 @@ import {
   liveSpeedField,
   placePokemon,
   reconcileLayout,
-  resolveLiveStats
+  resolveLiveStats,
+  terrainSetters,
+  weatherSetters
 } from "../../../domain/pokesmith/live-battle"
 
 type LiveDamageGroup = { side: BattleSide; attacker: string; move: string; spread: boolean; rows: LiveDamage[] }
@@ -51,6 +53,7 @@ export class LiveBattleComponent {
   mobileView = signal<"board" | "inspector">("board")
   detail = signal<{ side: BattleSide; name: string } | null>(null)
   @ViewChild("backButton") private backButton?: ElementRef<HTMLButtonElement>
+  @ViewChild("inspectorContent") private inspectorContent?: ElementRef<HTMLDivElement>
   readonly panes = [
     { id: "actions" as const, label: "Advice" },
     { id: "order" as const, label: "Order" },
@@ -64,7 +67,6 @@ export class LiveBattleComponent {
   ownState = signal<Record<string, CombatState>>({})
   enemyState = signal<Record<string, CombatState>>({})
   field = signal(defaultLiveField())
-  turn = signal(1)
   readonly battleNotes = signal("")
   message = signal("")
   editor = signal<{ side: BattleSide; name: string } | null>(null)
@@ -105,15 +107,16 @@ export class LiveBattleComponent {
     .map(n => n.name)
     .sort()
   readonly types = [...ALL_TYPES, "Stellar"]
-  readonly screenFields = [
-    { key: "ownReflect", label: "Your Reflect" },
-    { key: "ownScreen", label: "Your Light Screen" },
-    { key: "enemyReflect", label: "Their Reflect" },
-    { key: "enemyScreen", label: "Their Light Screen" },
-    { key: "ownVeil", label: "Your Aurora Veil" },
-    { key: "enemyVeil", label: "Their Aurora Veil" },
-    { key: "ownWideGuard", label: "Your Wide Guard" },
-    { key: "enemyWideGuard", label: "Their Wide Guard" }
+  readonly weatherChoices = ["", "Sun", "Rain", "Snow", "Sand", "Harsh Sunshine", "Heavy Rain", "Strong Winds"] as const
+  readonly terrainChoices = ["", "Grassy", "Psychic", "Electric", "Misty"] as const
+  readonly fieldSides = ["own", "enemy"] as const
+  readonly redirectFields = { own: "ownRedirect", enemy: "enemyRedirect" } as const
+  readonly sideEffects = [
+    { label: "Tailwind", own: "ownTailwind", enemy: "enemyTailwind" },
+    { label: "Reflect", own: "ownReflect", enemy: "enemyReflect" },
+    { label: "Light Screen", own: "ownScreen", enemy: "enemyScreen" },
+    { label: "Aurora Veil", own: "ownVeil", enemy: "enemyVeil" },
+    { label: "Wide Guard", own: "ownWideGuard", enemy: "enemyWideGuard" }
   ] as const
   statNature = "Serious"
   statLevel = 50
@@ -125,6 +128,7 @@ export class LiveBattleComponent {
   private enemyKey = ""
   private megaWeatherOwner?: { side: BattleSide; name: string; form: string; previous: LiveField["weather"]; weather: LiveField["weather"] }
   context = computed<LiveContext>(() => ({ team: this.team(), enemies: this.enemies(), usage: this.usage(), own: this.own(), enemy: this.enemy(), ownState: this.ownState(), enemyState: this.enemyState(), field: this.field(), champions: this.champions() }))
+  readonly redirectTargets = computed(() => ({ own: activeNames(this.context(), "own"), enemy: activeNames(this.context(), "enemy") }))
   advice = computed(() => analyzeLiveBattle(this.context()))
   damageRows = computed(() => (this.direction() === "own" ? this.advice().outgoing : this.advice().incoming))
   damageGroups = computed<LiveDamageGroup[]>(() => {
@@ -213,6 +217,13 @@ export class LiveBattleComponent {
         if (owner && !(owner.side === "own" ? team : enemies).some(set => set.species === owner.name)) this.megaWeatherOwner = undefined
       })
     })
+    effect(() => {
+      const { ownRedirect, enemyRedirect } = this.field()
+      if (!ownRedirect && !enemyRedirect) return
+      const active = this.redirectTargets()
+      if (ownRedirect && !active.own.includes(ownRedirect)) this.updateField("ownRedirect", "")
+      if (enemyRedirect && !active.enemy.includes(enemyRedirect)) this.updateField("enemyRedirect", "")
+    })
   }
   sideTitle(side: BattleSide): string {
     return side === "own" ? "Your side" : "Opponent"
@@ -221,6 +232,7 @@ export class LiveBattleComponent {
     this.orderMoves.update(choices => ({ ...choices, [key]: move }))
   }
   showPane(pane: "actions" | "order" | "damage" | "field" | "opponents" | "preview"): void {
+    if (this.pane() !== pane) this.inspectorContent?.nativeElement.scrollTo(0, 0)
     this.pane.set(pane)
     this.mobileView.set("inspector")
   }
@@ -254,11 +266,22 @@ export class LiveBattleComponent {
     }
   }
   coverageProfile(side: BattleSide, name: string) {
+    const otherSide = side === "own" ? "enemy" : "own"
+    const roster = otherSide === "own" ? this.team() : this.enemies()
     const set = this.setFor(side, name)
     const state = this.state(side, name)
-    const options = { tera: !this.champions() && state.tera, weather: liveSpeedField(this.context(), side).weather }
-    const covered = new Set(moveCoverage({ ...set, teraType: state.teraType || set.teraType }, options).flatMap(move => move.targets))
-    return { types: ALL_TYPES.filter(type => covered.has(type)), hasMoves: set.moves.length > 0, estimated: set.estimated }
+    const attacker = { ...set, teraType: state.teraType || set.teraType }
+    const canTera = !this.champions()
+    const options = { tera: canTera && state.tera, weather: liveSpeedField(this.context(), side).weather }
+    const targets = new Set<string>()
+    for (const { species } of roster) {
+      const targetSet = this.setFor(otherSide, species)
+      const targetState = this.state(otherSide, species)
+      const target = { ...targetSet, teraType: targetState.teraType || targetSet.teraType }
+      if (attacker.moves.some(move => (moveMultiplier(attacker, move, target, options, canTera && targetState.tera) ?? 0) > 1)) targets.add(target.species)
+    }
+    const emptyLabel = !roster.length ? "No opposing team" : attacker.moves.length ? "None" : "Moves unknown"
+    return { targets: [...targets], emptyLabel, estimated: attacker.estimated }
   }
   typeBadge(type: string): string {
     return `type-${type.toLowerCase()}`
@@ -353,9 +376,8 @@ export class LiveBattleComponent {
   setBoost(side: BattleSide, name: string, stat: string, value: number): void {
     this.setState(side, name, { boosts: { ...this.state(side, name).boosts, [stat]: Number(value) } })
   }
-  updateField(key: keyof LiveField, value: string | number | boolean): void {
+  updateField<K extends keyof LiveField>(key: K, value: LiveField[K]): void {
     if (key === "weather") this.megaWeatherOwner = undefined
-    if (["room", "ownTailwind", "enemyTailwind"].includes(key)) value = Math.max(0, Math.min(key === "room" ? 5 : 4, Math.trunc(Number(value) || 0)))
     this.field.update(field => ({ ...field, [key]: value }))
   }
   readonly canEnter = (drag: { data: { side: BattleSide } }, drop: { data: { side: BattleSide } }) => drag.data.side === drop.data.side
@@ -397,44 +419,18 @@ export class LiveBattleComponent {
     this.ownState.set({})
     this.enemyState.set({})
     this.field.set(defaultLiveField())
-    this.turn.set(1)
     this.battleNotes.set("")
     this.editor.set(null)
     this.message.set("Battle reset. Team imports and common sets are retained.")
   }
-  nextTurn(): void {
-    this.orderMoves.set({})
-    for (const side of ["own", "enemy"] as const) for (const name of this.layout(side).active) if (name) this.setState(side, name, { fresh: false, protected: false, helpingHand: false })
-    this.field.update(field => ({
-      ...field,
-      room: Math.max(0, field.room - 1),
-      ownTailwind: Math.max(0, field.ownTailwind - 1),
-      enemyTailwind: Math.max(0, field.enemyTailwind - 1),
-      ownWideGuard: false,
-      enemyWideGuard: false,
-      ownRedirect: "",
-      enemyRedirect: "",
-      ownRedirectMove: undefined,
-      enemyRedirectMove: undefined
-    }))
-    this.turn.update(turn => turn + 1)
-    this.message.set("Turn advanced. Update HP, status, boosts and remaining field effects from the game; damage is not applied automatically.")
-  }
   applySetters(): void {
     const sets = [...activeNames(this.context(), "own").map(n => this.setFor("own", n)), ...activeNames(this.context(), "enemy").map(n => this.setFor("enemy", n))]
-    const weather: Record<string, string> = {
-      Drought: "Sun",
-      Drizzle: "Rain",
-      "Snow Warning": "Snow",
-      "Sand Stream": "Sand",
-      "Orichalcum Pulse": "Sun",
-      "Primordial Sea": "Heavy Rain",
-      "Desolate Land": "Harsh Sunshine",
-      "Delta Stream": "Strong Winds"
+    const weathers = [...new Set(sets.map(p => weatherSetters[p.ability]).filter(weather => weather !== undefined))]
+    const terrains = [...new Set(sets.map(p => terrainSetters[p.ability]).filter(terrain => terrain !== undefined))]
+    if (!weathers.length && !terrains.length) {
+      this.message.set("No active Pokémon has a recorded weather or terrain setter ability.")
+      return
     }
-    const terrain: Record<string, string> = { "Psychic Surge": "Psychic", "Grassy Surge": "Grassy", "Electric Surge": "Electric", "Hadron Engine": "Electric", "Misty Surge": "Misty" }
-    const weathers = [...new Set(sets.flatMap(p => (weather[p.ability] ? [weather[p.ability]] : [])))]
-    const terrains = [...new Set(sets.flatMap(p => (terrain[p.ability] ? [terrain[p.ability]] : [])))]
     if (weathers.length === 1) this.updateField("weather", weathers[0])
     if (terrains.length === 1) this.updateField("terrain", terrains[0])
     this.message.set(
