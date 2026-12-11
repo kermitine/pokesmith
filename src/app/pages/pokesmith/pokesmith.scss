@@ -1,4 +1,5 @@
 @use "./live-battle";
+@use "./live-workspace";
 
 body:has(.smith-app) {
   background: #100e19;

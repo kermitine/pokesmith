@@ -1,0 +1,950 @@
+body:has(.smith-app.live-mode) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.smith-app {
+  app-live-battle {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    height: 100dvh;
+    display: block;
+    background: #100e19;
+  }
+  .live-shell {
+    height: 100%;
+    display: grid;
+    grid-template-rows: 60px 26px minmax(0, 1fr);
+    color: #eee2fa;
+    background: radial-gradient(ellipse at top left, #30203b66, transparent 60%), #100e19;
+  }
+  .live-shell * {
+    min-width: 0;
+  }
+  .live-shell .live-appbar {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 9px 18px;
+    border-bottom: 1px solid #493254;
+    background: #1b1426;
+  }
+  .live-shell .live-back {
+    padding: 10px 12px;
+    border: 1px solid #5a416d;
+    border-radius: 7px;
+    background: #2a1e36;
+    color: #d9bdeb;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .live-shell .live-app-title {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .live-shell .live-app-title > strong {
+    font-size: 20px;
+    letter-spacing: -0.5px;
+    white-space: nowrap;
+  }
+  .live-shell .turn-badge {
+    font-size: 12px;
+    padding: 5px 10px;
+    white-space: nowrap;
+  }
+  .live-shell .live-app-actions {
+    display: flex;
+    gap: 10px;
+    margin-left: auto;
+    align-items: center;
+  }
+  .live-shell .live-app-actions button {
+    margin: 0;
+    padding: 9px 14px;
+    font-size: 13px;
+    width: auto;
+  }
+  .live-shell .live-notice {
+    font-size: 12px;
+    color: #bda4d0;
+    padding: 3px 18px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  .live-shell .live-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(340px, 390px);
+    gap: 12px;
+    padding: 0 12px 12px;
+    min-height: 0;
+  }
+  .live-shell .live-stage {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .live-shell .live-board {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    height: 100%;
+    gap: 12px;
+    margin: 0;
+    min-height: 0;
+    overflow: auto;
+  }
+  .live-shell .battle-side {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 9px;
+    min-height: 0;
+    padding: 12px;
+  }
+  .live-shell .battle-side-title {
+    margin: 0;
+    gap: 8px;
+  }
+  .live-shell .battle-side-title h2 {
+    font-size: 17px;
+    margin: 0;
+  }
+  .live-shell .battle-side-title > span {
+    font-size: 11px;
+    margin-left: auto;
+  }
+  .live-shell .battle-zones {
+    min-height: 0;
+    grid-template-rows: minmax(235px, 1.7fr) minmax(110px, 0.75fr) minmax(90px, 0.55fr);
+    align-items: stretch;
+    gap: 9px;
+  }
+  .live-shell .battle-zone {
+    display: flex;
+    flex-direction: column;
+    padding: 8px;
+    min-height: 0;
+    overflow: auto;
+  }
+  .live-shell .battle-zone h3 {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: #b99dce;
+    font-size: 11px;
+    font-weight: 600;
+    margin: 0 0 8px;
+    line-height: 1.4;
+    flex-shrink: 0;
+  }
+  .live-shell .battle-zone h3 small {
+    font-size: 11px;
+    color: #ad94bd;
+  }
+  .live-shell .zone-cards {
+    gap: 7px;
+    align-content: start;
+  }
+  .live-shell .zone-left,
+  .live-shell .zone-right {
+    grid-column: auto;
+  }
+  .live-shell .zone-reserve .zone-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .live-shell .zone-reserve .zone-cards:not(:has(.battle-card:nth-child(3))) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .live-shell .drop-hint {
+    padding: 12px 4px;
+    min-height: 30px;
+    font-size: 12px;
+  }
+  .live-shell .battle-card {
+    padding: 8px;
+  }
+  .live-shell .battle-card-heading {
+    gap: 3px;
+  }
+  .live-shell .battle-card-heading img {
+    width: 32px;
+    height: 34px;
+  }
+  .live-shell .battle-card-heading strong {
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  .live-shell .battle-card-heading small {
+    font-size: 11px;
+    margin-top: 2px;
+  }
+  .live-shell .drag-grip {
+    font-size: 21px;
+    padding: 3px;
+  }
+  .live-shell .card-edit {
+    display: none;
+    font-size: 11px;
+    padding: 5px;
+  }
+  .live-shell .compact-state {
+    display: block;
+    color: #d6b3f2;
+    background: #493057;
+    border-radius: 5px;
+    font-size: 20px;
+    width: 25px;
+    height: 25px;
+    margin-left: auto;
+    padding: 0;
+  }
+  .live-shell .card-hp {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+    margin: 9px 0;
+  }
+  .live-shell .card-hp > span {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    color: #c5b1d4;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .live-shell .card-hp output {
+    color: #d9f2e3;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .live-shell .card-hp input[type="range"] {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 20px;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    cursor: pointer;
+    border: 0;
+    touch-action: pan-y;
+  }
+  .live-shell .card-hp input[type="range"]::-webkit-slider-runnable-track {
+    height: 7px;
+    border-radius: 8px;
+    background: linear-gradient(to right, #89d6ad var(--hp-value), #130f1b var(--hp-value));
+  }
+  .live-shell .card-hp input[type="range"].hp-low::-webkit-slider-runnable-track {
+    background: linear-gradient(to right, #ed9aa8 var(--hp-value), #130f1b var(--hp-value));
+  }
+  .live-shell .card-hp input[type="range"]::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 17px;
+    height: 17px;
+    margin-top: -5px;
+    border: 2px solid #f4e9ff;
+    background: #a270cc;
+    border-radius: 50%;
+    box-shadow: 0 1px 5px #0007;
+  }
+  .live-shell .card-hp input[type="range"]::-moz-range-track {
+    height: 7px;
+    border-radius: 8px;
+    background: #130f1b;
+  }
+  .live-shell .card-hp input[type="range"]::-moz-range-progress {
+    height: 7px;
+    border-radius: 8px;
+    background: #89d6ad;
+  }
+  .live-shell .card-hp input[type="range"]::-moz-range-thumb {
+    width: 14px;
+    height: 14px;
+    border: 2px solid #f4e9ff;
+    background: #a270cc;
+    border-radius: 50%;
+  }
+  .live-shell .card-controls {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+  .live-shell .card-move-label {
+    flex: 1;
+    display: block;
+  }
+  .live-shell .card-move-label select {
+    width: 100%;
+    font-size: 11px;
+    padding: 5px;
+  }
+  .live-shell .card-state-button {
+    display: none;
+    background: #493057;
+    color: #e0c4f4;
+    font-size: 12px;
+    padding: 6px;
+    border-radius: 5px;
+  }
+  .live-shell .mega-controls {
+    margin: 6px 0;
+    padding: 6px;
+  }
+  .live-shell .mega-switch {
+    font-size: 12px;
+    gap: 5px;
+  }
+  .live-shell .mega-switch input {
+    width: 15px;
+    height: 15px;
+  }
+  .live-shell .mega-switch b {
+    font-size: 11px;
+  }
+  .live-shell .mega-controls select {
+    font-size: 11px;
+    padding: 5px;
+    margin-top: 5px;
+  }
+  .live-shell .mega-form-info {
+    font-size: 11px;
+    line-height: 1.4;
+    margin-top: 5px;
+  }
+  .live-shell .battle-card .mega-assumption {
+    display: none;
+  }
+  .live-shell .compact-card {
+    padding: 6px;
+  }
+  .live-shell .compact-card .card-edit,
+  .live-shell .compact-card .card-controls,
+  .live-shell .compact-card .mega-controls {
+    display: none;
+  }
+  .live-shell .compact-card .compact-state {
+    display: block;
+  }
+  .live-shell .compact-card .battle-card-heading img {
+    width: 27px;
+    height: 28px;
+  }
+  .live-shell .compact-card .battle-card-heading strong {
+    font-size: 12px;
+  }
+  .live-shell .compact-card .battle-card-heading small {
+    font-size: 10px;
+  }
+  .live-shell .compact-card .card-hp {
+    flex-direction: row;
+    align-items: center;
+    margin: 5px 0 0;
+    gap: 5px;
+  }
+  .live-shell .compact-card .card-hp > span {
+    font-size: 10px;
+    gap: 3px;
+    white-space: nowrap;
+  }
+  .live-shell .compact-card .card-hp input[type="range"] {
+    flex: 1;
+  }
+  .live-shell .zone-reserve .card-hp {
+    display: none;
+  }
+  .live-shell .live-inspector {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: #1b1426;
+    border: 1px solid #50385f;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .live-shell .inspector-tabs {
+    display: flex;
+    gap: 3px;
+    padding: 7px;
+    background: #23192f;
+    border-bottom: 1px solid #50385f;
+    flex-shrink: 0;
+  }
+  .live-shell .inspector-tabs button {
+    flex: 1;
+    padding: 9px 5px;
+    color: #bfa4d3;
+    background: transparent;
+    border-radius: 6px;
+    font-size: 12px;
+  }
+  .live-shell .inspector-tabs button.active {
+    background: #6e438f;
+    color: #f6eaff;
+  }
+  .live-shell .inspector-content {
+    flex: 1;
+    overflow: auto;
+    min-height: 0;
+    padding: 15px;
+    overscroll-behavior: contain;
+  }
+  .live-shell .inspector-content > .panel {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+  .live-shell .live-heading {
+    gap: 8px;
+  }
+  .live-shell .live-heading h2,
+  .live-shell .strategy-heading h2,
+  .live-shell .opponent-title h2,
+  .live-shell .live-field h2 {
+    font-size: 20px;
+    letter-spacing: -0.3px;
+    margin: 0 0 8px;
+  }
+  .live-shell .live-heading .eyebrow,
+  .live-shell .strategy-heading .eyebrow,
+  .live-shell .opponent-title .eyebrow {
+    margin: 0 0 7px;
+  }
+  .live-shell .live-heading p:last-child,
+  .live-shell .strategy-heading > div > p:last-child,
+  .live-shell .opponent-title p:last-child {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .live-shell .live-heading .analysis-tag {
+    margin-top: 7px;
+    font-size: 11px;
+    padding: 5px 8px;
+  }
+  .live-shell .live-action-plan {
+    margin-top: 14px;
+    padding: 12px;
+  }
+  .live-shell .live-action-plan > summary {
+    font-size: 13px;
+  }
+  .live-shell .action-pair {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .live-shell .action-pair article {
+    padding: 10px;
+  }
+  .live-shell .action-pair h3 {
+    font-size: 14px;
+    margin: 5px 0;
+  }
+  .live-shell .action-pair p {
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 7px 0 0;
+  }
+  .live-shell .live-plan-note,
+  .live-shell .live-hint {
+    font-size: 12px;
+    line-height: 1.7;
+  }
+  .live-shell .live-damage-scroll {
+    overflow: auto;
+    max-height: none;
+    border-radius: 7px;
+    margin-top: 12px;
+  }
+  .live-shell .live-damage table {
+    min-width: 540px;
+  }
+  .live-shell .live-damage th,
+  .live-shell .live-damage td {
+    font-size: 13px;
+    padding: 10px;
+  }
+  .live-shell .live-damage thead th {
+    font-size: 12px;
+  }
+  .live-shell .damage-direction {
+    margin: 12px 0;
+  }
+  .live-shell .damage-direction button {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+  .live-shell .live-field {
+    background: transparent;
+    border: 0;
+    padding: 0;
+  }
+  .live-shell .live-field-controls {
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  .live-shell .live-field-controls > button {
+    grid-column: 1/-1;
+    font-size: 13px;
+  }
+  .live-shell .live-field-controls input,
+  .live-shell .live-field-controls select {
+    border: 1px solid #5a4169;
+    background: #15101d;
+    color: #ecd9fa;
+    border-radius: 6px;
+    padding: 9px;
+    font-size: 14px;
+  }
+  .live-shell .live-screen-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 20px;
+  }
+  .live-shell .mode-grid,
+  .live-shell .role-grid,
+  .live-shell .plan-explanations {
+    grid-template-columns: 1fr;
+  }
+  .live-shell .strategy-panel,
+  .live-shell .bring-panel {
+    padding: 0;
+    border: 0;
+    margin-bottom: 24px;
+  }
+  .live-shell .mode-card {
+    padding: 13px;
+  }
+  .live-shell .role-pokemon {
+    font-size: 13px;
+  }
+  .live-shell .role-pokemon small {
+    font-size: 11px;
+  }
+  .live-shell .strategy-note,
+  .live-shell .strategy-footnote {
+    font-size: 12px;
+  }
+  .live-shell .bring-plan > summary {
+    padding: 11px;
+  }
+  .live-shell .plan-roster {
+    gap: 9px;
+  }
+  .live-shell .plan-pair {
+    grid-template-columns: 1fr;
+  }
+  .live-shell .opponent-entry {
+    padding: 0;
+    border: 0;
+    background: transparent;
+  }
+  .live-shell .opponent-title {
+    gap: 8px;
+  }
+  .live-shell .quick-add input {
+    font-size: 13px;
+  }
+  .live-shell .opponent-roster {
+    gap: 6px;
+  }
+  .live-shell .opponent-chip {
+    flex: 1 1 140px;
+    padding: 7px;
+  }
+  .live-shell .opponent-chip img {
+    width: 28px;
+    height: 30px;
+  }
+  .live-shell .opponent-chip strong {
+    font-size: 12px;
+  }
+  .live-shell .opponent-chip small {
+    font-size: 10px;
+  }
+  .live-shell .scout-controls {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .live-shell .usage-controls {
+    width: 100%;
+  }
+  .live-shell .usage-controls label:first-child {
+    min-width: 0;
+    flex: 1;
+  }
+  .live-shell .usage-controls select {
+    max-width: 100%;
+    font-size: 12px;
+  }
+  .live-shell .bulk-scout {
+    width: 100%;
+    justify-content: center;
+    padding: 10px;
+    font-size: 13px;
+  }
+  .live-shell .paste-actions {
+    flex-wrap: wrap;
+  }
+  .live-shell .opponent-editors {
+    border: 1px solid #4b345b;
+    border-radius: 8px;
+    margin-top: 16px;
+  }
+  .live-shell .opponent-editors > summary {
+    padding: 13px;
+  }
+  .live-shell .enemy-editor-list {
+    padding: 0 12px;
+  }
+  .live-shell .enemy-fields {
+    grid-template-columns: 1fr;
+  }
+  .live-shell .enemy-heading {
+    flex-wrap: wrap;
+  }
+  .live-shell .enemy-heading > button {
+    margin-left: auto;
+  }
+  .live-shell .live-mobile-nav {
+    display: none;
+  }
+  .live-shell .live-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    justify-content: flex-end;
+    background: #09060dc9;
+    padding: 12px;
+  }
+  .live-shell .live-overlay > div {
+    width: min(570px, 100%);
+  }
+  .live-shell .live-state-editor,
+  .live-shell .live-stat-editor {
+    width: min(570px, 100%);
+    height: 100%;
+    overflow: auto;
+    margin: 0;
+    padding: 22px;
+    background: #24192f;
+    border: 1px solid #9a67bc;
+    border-radius: 12px;
+    box-shadow: 0 15px 60px #0009;
+  }
+  .live-shell .live-state-editor .state-position {
+    display: grid;
+    gap: 8px;
+    color: #cdb4df;
+    font-size: 13px;
+    margin: 20px 0;
+  }
+  .live-shell .live-state-editor .card-state-controls > label {
+    display: grid;
+    gap: 6px;
+    margin: 16px 0;
+    color: #cdb4df;
+    font-size: 13px;
+  }
+  .live-shell .card-state-controls select {
+    width: 100%;
+  }
+  .live-shell .card-checks {
+    margin: 18px 0;
+    gap: 13px;
+  }
+  .live-shell .card-checks label {
+    font-size: 14px;
+  }
+  .live-shell .boost-grid label {
+    font-size: 12px;
+  }
+  .live-shell .boost-grid select {
+    padding: 9px 3px;
+    font-size: 14px;
+  }
+  .live-shell .live-stat-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .live-shell .live-stat-fields .wide-stat {
+    grid-column: 1/-1;
+  }
+  @media (max-width: 1250px) {
+    .live-shell .live-layout {
+      grid-template-columns: minmax(0, 1fr) 340px;
+      gap: 8px;
+      padding: 0 8px 8px;
+    }
+    .live-shell .battle-side {
+      padding: 8px;
+    }
+    .live-shell .battle-zone {
+      padding: 6px;
+    }
+    .live-shell .battle-card-heading img {
+      width: 27px;
+      height: 28px;
+    }
+    .live-shell .battle-card-heading strong {
+      font-size: 12px;
+    }
+    .live-shell .battle-side-title > span {
+      display: none;
+    }
+  }
+  @media (max-width: 1000px) {
+    .live-shell {
+      grid-template-rows: 60px 26px minmax(0, 1fr) 48px;
+    }
+    .live-shell .live-layout {
+      display: block;
+    }
+    .live-shell .live-stage {
+      height: 100%;
+    }
+    .live-shell .live-inspector {
+      display: none;
+      height: 100%;
+    }
+    .live-shell.mobile-inspector .live-stage {
+      display: none;
+    }
+    .live-shell.mobile-inspector .live-inspector {
+      display: flex;
+    }
+    .live-shell .inspector-tabs {
+      display: none;
+    }
+    .live-shell .live-mobile-nav {
+      display: flex;
+      gap: 3px;
+      background: #21172e;
+      padding: 5px 7px max(5px, env(safe-area-inset-bottom));
+    }
+    .live-shell .live-mobile-nav button {
+      flex: 1;
+      background: transparent;
+      color: #bda3d0;
+      border-radius: 6px;
+      font-size: 12px;
+      padding: 7px 3px;
+    }
+    .live-shell .live-mobile-nav button.active {
+      background: #6f4490;
+      color: #fff0ff;
+    }
+    .live-shell .live-inspector {
+      max-width: none;
+    }
+  }
+  @media (max-width: 600px) {
+    .live-shell {
+      grid-template-rows: 88px 22px minmax(0, 1fr) 46px;
+    }
+    .live-shell .live-appbar {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      grid-template-rows: 30px 34px;
+      gap: 7px;
+      padding: 8px 10px;
+    }
+    .live-shell .live-back {
+      font-size: 12px;
+      padding: 6px;
+    }
+    .live-shell .live-app-title {
+      justify-content: flex-end;
+      gap: 7px;
+    }
+    .live-shell .live-app-title > strong {
+      font-size: 16px;
+    }
+    .live-shell .turn-badge {
+      padding: 4px 7px;
+      font-size: 11px;
+    }
+    .live-shell .live-app-actions {
+      grid-column: 1/-1;
+      justify-content: space-between;
+      margin: 0;
+    }
+    .live-shell .live-app-actions button {
+      font-size: 12px;
+      padding: 7px 10px;
+    }
+    .live-shell .live-notice {
+      font-size: 11px;
+      padding: 3px 10px;
+    }
+    .live-shell .live-board {
+      grid-template-columns: 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 6px;
+    }
+    .live-shell .battle-side {
+      padding: 5px;
+      gap: 4px;
+      border-radius: 8px;
+    }
+    .live-shell .battle-side-title h2 {
+      font-size: 13px;
+      line-height: 17px;
+    }
+    .live-shell .battle-zones {
+      grid-template-rows: minmax(84px, 1fr) 76px 54px;
+      gap: 4px;
+    }
+    .live-shell .battle-zone {
+      padding: 3px;
+      border-radius: 6px;
+    }
+    .live-shell .battle-zone h3 {
+      font-size: 10px;
+      margin-bottom: 3px;
+      line-height: 12px;
+    }
+    .live-shell .battle-zone h3 small {
+      font-size: 10px;
+    }
+    .live-shell .zone-reserve .zone-cards {
+      display: flex;
+      overflow-x: auto;
+      gap: 4px;
+    }
+    .live-shell .zone-bench .zone-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .live-shell .zone-bench .compact-card .battle-card-heading strong {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .live-shell .zone-bench .compact-card .battle-card-heading img {
+      width: 22px;
+      height: 23px;
+    }
+    .live-shell .zone-reserve .battle-card {
+      width: 110px;
+      flex-shrink: 0;
+    }
+    .live-shell .battle-card {
+      padding: 4px;
+    }
+    .live-shell .battle-card-heading img {
+      width: 25px;
+      height: 26px;
+    }
+    .live-shell .battle-card-heading strong {
+      font-size: 11px;
+      line-height: 1.15;
+    }
+    .live-shell .battle-card-heading small {
+      display: none;
+    }
+    .live-shell .drag-grip {
+      font-size: 18px;
+      padding: 2px;
+    }
+    .live-shell .card-edit,
+    .live-shell .card-controls {
+      display: none;
+    }
+    .live-shell .compact-state {
+      display: block;
+      width: 22px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .live-shell .card-hp {
+      margin: 4px 0;
+      gap: 1px;
+    }
+    .live-shell .card-hp > span {
+      font-size: 11px;
+      line-height: 12px;
+    }
+    .live-shell .card-hp input[type="range"] {
+      height: 17px;
+    }
+    .live-shell .mega-controls {
+      padding: 3px 4px;
+      margin: 4px 0 0;
+    }
+    .live-shell .mega-switch {
+      font-size: 11px;
+      line-height: 15px;
+    }
+    .live-shell .mega-switch input {
+      width: 13px;
+      height: 13px;
+    }
+    .live-shell .mega-controls select {
+      font-size: 11px;
+      margin-top: 3px;
+      padding: 2px;
+      height: 22px;
+    }
+    .live-shell .battle-card .mega-form-info {
+      display: none;
+    }
+    .live-shell .compact-card .card-hp {
+      margin: 1px 0 0;
+    }
+    .live-shell .compact-card .card-hp > span {
+      font-size: 10px;
+    }
+    .live-shell .zone-reserve .battle-card-heading img {
+      width: 19px;
+      height: 20px;
+    }
+    .live-shell .zone-reserve .battle-card-heading strong {
+      font-size: 10px;
+    }
+    .live-shell .zone-reserve .drag-grip {
+      font-size: 15px;
+    }
+    .live-shell .zone-reserve .compact-state {
+      width: 19px;
+      height: 20px;
+    }
+    .live-shell .drop-hint {
+      min-height: 15px;
+      padding: 5px 2px;
+      font-size: 10px;
+    }
+    .live-shell .live-overlay {
+      padding: 7px;
+    }
+    .live-shell .live-state-editor,
+    .live-shell .live-stat-editor {
+      padding: 16px;
+    }
+    .live-shell .live-state-editor .mega-controls {
+      margin: 14px 0;
+      padding: 10px;
+    }
+    .live-shell .live-state-editor .mega-form-info {
+      display: block;
+    }
+  }
+  @media (max-width: 600px) and (max-height: 750px) {
+    .live-shell .battle-card:not(.compact-card) .card-hp {
+      flex-direction: row;
+      gap: 6px;
+      align-items: center;
+    }
+    .live-shell .battle-card:not(.compact-card) .card-hp > span {
+      font-size: 10px;
+      gap: 3px;
+      white-space: nowrap;
+    }
+    .live-shell .battle-card:not(.compact-card) .card-hp input[type="range"] {
+      flex: 1;
+    }
+  }
+}

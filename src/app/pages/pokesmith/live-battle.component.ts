@@ -1,4 +1,6 @@
-import { Component, computed, effect, input, signal, untracked } from "@angular/core"
+import { Component, computed, effect, ElementRef, input, output, signal, TemplateRef, untracked, ViewChild } from "@angular/core"
+import { NgTemplateOutlet } from "@angular/common"
+import { A11yModule } from "@angular/cdk/a11y"
 import { FormsModule } from "@angular/forms"
 import { CdkDragDrop, DragDropModule } from "@angular/cdk/drag-drop"
 import { NATURE_DETAILS, getNatureData } from "@data/nature-data"
@@ -25,12 +27,28 @@ import {
   resolveLiveStats
 } from "../../../domain/pokesmith/live-battle"
 
-@Component({ selector: "app-live-battle", imports: [FormsModule, DragDropModule], templateUrl: "./live-battle.component.html" })
+@Component({ selector: "app-live-battle", imports: [FormsModule, DragDropModule, NgTemplateOutlet, A11yModule], templateUrl: "./live-battle.component.html" })
 export class LiveBattleComponent {
   team = input.required<TeamSet[]>()
   enemies = input.required<TeamSet[]>()
   usage = input.required<Record<string, UsageSummary>>()
   plan = input<BringPlan>()
+  open = input(false)
+  opponentTemplate = input.required<TemplateRef<unknown>>()
+  setsTemplate = input.required<TemplateRef<unknown>>()
+  previewTemplate = input.required<TemplateRef<unknown>>()
+  closed = output<void>()
+  pane = signal<"actions" | "damage" | "field" | "opponents" | "preview">("actions")
+  mobileView = signal<"board" | "inspector">("board")
+  detail = signal<{ side: BattleSide; name: string } | null>(null)
+  @ViewChild("backButton") private backButton?: ElementRef<HTMLButtonElement>
+  readonly panes = [
+    { id: "actions" as const, label: "Advice" },
+    { id: "damage" as const, label: "Damage" },
+    { id: "field" as const, label: "Field" },
+    { id: "opponents" as const, label: "Teams" },
+    { id: "preview" as const, label: "Preview" }
+  ]
   own = signal<BattleLayout>(emptyLayout([]))
   enemy = signal<BattleLayout>(emptyLayout([]))
   ownState = signal<Record<string, CombatState>>({})
@@ -89,6 +107,14 @@ export class LiveBattleComponent {
 
   constructor() {
     effect(() => {
+      if (this.open())
+        untracked(() => {
+          this.pane.set(this.enemies().length ? "actions" : "opponents")
+          this.mobileView.set(this.enemies().length ? "board" : "inspector")
+          requestAnimationFrame(() => this.backButton?.nativeElement.focus())
+        })
+    })
+    effect(() => {
       const team = this.team(),
         enemies = this.enemies()
       untracked(() => {
@@ -106,10 +132,35 @@ export class LiveBattleComponent {
         }
         const editing = this.editor()
         if (editing && !(editing.side === "own" ? team : enemies).some(p => p.species === editing.name)) this.editor.set(null)
+        const detail = this.detail()
+        if (detail && !(detail.side === "own" ? team : enemies).some(p => p.species === detail.name)) this.detail.set(null)
         const owner = this.megaWeatherOwner
         if (owner && !(owner.side === "own" ? team : enemies).some(set => set.species === owner.name)) this.megaWeatherOwner = undefined
       })
     })
+  }
+  sideTitle(side: BattleSide): string {
+    return side === "own" ? "Your side" : "Opponent"
+  }
+  showPane(pane: "actions" | "damage" | "field" | "opponents" | "preview"): void {
+    this.pane.set(pane)
+    this.mobileView.set("inspector")
+  }
+  showDetails(side: BattleSide, name: string): void {
+    this.editor.set(null)
+    this.detail.set({ side, name })
+  }
+  close(): void {
+    this.detail.set(null)
+    this.editor.set(null)
+    this.closed.emit()
+  }
+  escape(event: Event): void {
+    if (event.target instanceof HTMLSelectElement) return
+    event.stopPropagation()
+    if (this.editor()) this.editor.set(null)
+    else if (this.detail()) this.detail.set(null)
+    else this.close()
   }
   setFor(side: BattleSide, name: string): TeamSet {
     return megaCalculationSet(this.originalSet(side, name), this.state(side, name))
@@ -233,6 +284,7 @@ export class LiveBattleComponent {
     this.message.set("Suggested four placed. Drag to adjust before or during the battle.")
   }
   reset(): void {
+    this.detail.set(null)
     this.megaWeatherOwner = undefined
     this.own.set(emptyLayout(this.team()))
     this.enemy.set(emptyLayout(this.enemies()))
@@ -297,6 +349,7 @@ export class LiveBattleComponent {
     return resolveLiveStats(this.setFor(side, name), side === "enemy" ? this.usage()[name] : undefined, this.state(side, name).stats).label
   }
   edit(side: BattleSide, name: string): void {
+    this.detail.set(null)
     const stats = resolveLiveStats(this.setFor(side, name), side === "enemy" ? this.usage()[name] : undefined, this.state(side, name).stats).stats
     this.statNature = stats.nature ?? "Serious"
     this.statLevel = stats.level ?? 50

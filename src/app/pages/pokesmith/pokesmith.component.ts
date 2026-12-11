@@ -57,6 +57,7 @@ export class PokesmithComponent {
   enemies = signal<TeamSet[]>([])
   selected = signal(0)
   tab = signal<"overview" | "coverage" | "opponents" | "live">("overview")
+  private liveReturnTab: "overview" | "coverage" | "opponents" = "overview"
   error = signal("")
   enemyError = signal("")
   notice = signal("")
@@ -209,8 +210,12 @@ export class PokesmithComponent {
     return cell.state === "unknown" ? "Moves unknown" : cell.state === "no-damage" ? "No ordinary damaging moves" : cell.moves.map(move => `${move.name}: ${multiplierLabel(move.multiplier)}`).join("; ")
   }
   showTab(tab: "overview" | "coverage" | "opponents" | "live"): void {
+    if (tab === "live" && this.tab() !== "live") this.liveReturnTab = this.tab() as "overview" | "coverage" | "opponents"
     this.tab.set(tab)
     if (tab === "opponents" || tab === "live") void this.loadMeta()
+  }
+  closeLive(): void {
+    this.showTab(this.liveReturnTab)
   }
 
   async importEnemies(): Promise<void> {
