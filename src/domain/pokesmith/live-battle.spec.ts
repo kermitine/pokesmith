@@ -51,6 +51,30 @@ describe("live stats and engine integration", () => {
     expect(sv.spreads![0].system).toBe("ev")
     expect(resolveLiveStats(parseTeam("Incineroar")[0], common).stats.sps?.hp).toBe(30)
   })
+  it("uses Champions In-Game Doubles spreads and natures as separate usage estimates", () => {
+    const context = battle("Pelipper", "Regieleki")
+    const summary = normalizeUsage({
+      category: "in_game",
+      format: "championsdoubles",
+      moves_list: [["Electroweb", "92.0"], ["Volt Switch", "89.1"]],
+      abilities_list: [["Transistor", "100.0"]],
+      items_list: [["Focus Sash", "53.8"]],
+      spreads_list: [["2/0/0/32/0/32", "69.0"], ["32/0/0/32/0/32", "90.0"]],
+      natures_list: [["Modest", "36.2"], ["Unknown", "95.0"], ["Timid", "57.3"]]
+    })
+    const set = applyCommonSet(context.enemies[0], summary)
+    context.enemies[0] = set
+    context.usage.Regieleki = summary
+    context.champions = true
+
+    expect(summary.spreads).toEqual([{ investment: { hp: 2, atk: 0, def: 0, spa: 32, spd: 0, spe: 32 }, system: "sp", percent: 69 }])
+    expect(summary.commonNature).toEqual({ name: "Timid", percent: 57.3 })
+    expect(set).toMatchObject({ moves: ["Electroweb", "Volt Switch"], ability: "Transistor", item: "Focus Sash", estimated: true })
+    expect(livePokemon(context, "enemy", "Regieleki").rawStats).toEqual(new Pokemon("Regieleki", { level: 50, nature: "Timid", sps: { hp: 2, spa: 32, spe: 32 } }).rawStats)
+    expect(calculateLiveDamage(context, "enemy", "Regieleki", "Pelipper", "Electroweb").max).toBeGreaterThan(0)
+    expect(resolveLiveStats(set, summary).label).toContain("Timid (usage 57.3%)")
+    expect(resolveLiveStats(set, summary, { nature: "Modest" }).stats.nature).toBe("Modest")
+  })
   it("preserves entered stats when estimating, editing, and resetting opposing sets", () => {
     const original = parseTeam("Garchomp\nEVs: 252 Atk / 252 Spe / 4 HP\nIVs: 0 SpA\nJolly Nature\n- Earthquake")[0]
     const usage = normalizeUsage({ moves_list: [["Rock Slide", 70]], abilities_list: [["Rough Skin", 70]], format: "gen9champions", spreads_list: [["Adamant:32/32/0/0/2/0", 50]] })

@@ -335,7 +335,7 @@ export class PokesmithComponent {
         const rows = currentGroup?.entries ?? groups.flatMap(group => group.entries ?? [])
         const formats = rows.filter(row =>
           row.category === "in_game"
-            ? row.code.includes("vgc") || row.name.toLowerCase().includes("vgc")
+            ? row.code === "championsdoubles" || row.code.includes("vgc") || row.name.toLowerCase().includes("vgc")
             : (row.category === undefined || row.category === "showdown") && row.code.includes("vgc") && row.ratings?.length
         )
         this.formats.set(formats)

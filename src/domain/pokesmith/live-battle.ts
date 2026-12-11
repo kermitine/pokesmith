@@ -165,9 +165,10 @@ export function placePokemon(layout: BattleLayout, species: string, zone: Battle
 export function resolveLiveStats(set: TeamSet, usage?: UsageSummary, override?: SetStats, champions = false): { stats: SetStats; label: string; estimated: boolean } {
   const entered = set.stats ?? {}
   const common = usage?.spreads?.[0]
+  const commonNature = common?.nature ? undefined : usage?.commonNature
   const stats: SetStats = {
     level: 50,
-    nature: common?.nature ?? "Serious",
+    nature: common?.nature ?? commonNature?.name ?? "Serious",
     ...(common ? (common.system === "sp" ? { sps: common.investment } : { evs: common.investment }) : champions ? { sps: {} } : { evs: {} })
   }
   for (const values of [entered, override]) {
@@ -186,9 +187,11 @@ export function resolveLiveStats(set: TeamSet, usage?: UsageSummary, override?: 
   }
   const supplied = !!(override?.evs || override?.sps || entered.evs || entered.sps)
   const system = stats.sps ? "SP" : "EV"
-  const estimated = !(supplied && (override?.nature || entered.nature))
+  const suppliedNature = override?.nature || entered.nature
+  const estimated = !(supplied && suppliedNature)
   const label = supplied ? `Entered ${system} spread` : common ? `Common ${system} spread (${common.percent.toFixed(1)}%)` : `Baseline: zero ${system}s`
-  return { stats, estimated, label: `${label} · Lv ${stats.level} · ${stats.nature}${stats.sps ? "" : " · unspecified IVs 31"}` }
+  const natureLabel = !suppliedNature && commonNature ? `${commonNature.name} (usage ${commonNature.percent.toFixed(1)}%)` : stats.nature
+  return { stats, estimated, label: `${label} · Lv ${stats.level} · ${natureLabel}${stats.sps ? "" : " · unspecified IVs 31"}` }
 }
 
 export function stateFor(context: LiveContext, side: BattleSide, species: string): CombatState {

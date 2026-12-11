@@ -57,7 +57,8 @@ export interface UsageSummary {
   format: string
   rating: string
   category?: "in_game" | "showdown"
-  spreads?: { nature: string; investment: StatsTable; system: "ev" | "sp"; percent: number }[]
+  commonNature?: UsageChoice
+  spreads?: { nature?: string; investment: StatsTable; system: "ev" | "sp"; percent: number }[]
 }
 
 const chart = new TypeChart()
@@ -275,14 +276,24 @@ export function normalizeUsage(payload: unknown): UsageSummary {
   const format = String(data["format"] ?? "")
   const category: "in_game" | "showdown" = data["category"] === "in_game" ? "in_game" : "showdown"
   const system: "sp" | "ev" = category === "in_game" || format.includes("champions") ? "sp" : "ev"
+  const commonNature =
+    category === "in_game"
+      ? choices(data["natures_list"])
+          .flatMap(choice => {
+            const name = getNatureData(choice.name)?.name
+            return name ? [{ ...choice, name }] : []
+          })
+          .sort((a, b) => b.percent - a.percent)[0]
+      : undefined
   const spreads = choices(data["spreads_list"])
     .flatMap(choice => {
-      const [natureName, numbers] = choice.name.split(":")
-      const nature = getNatureData(natureName)?.name
-      const values = numbers?.split("/").map(Number) ?? []
-      if (!nature || values.length !== 6 || values.some(value => !Number.isInteger(value) || value < 0 || value > (system === "sp" ? 32 : 252)) || values.reduce((sum, value) => sum + value, 0) > (system === "sp" ? 66 : 510)) return []
+      const [first, second, ...extra] = choice.name.split(":")
+      const nature = second === undefined ? undefined : getNatureData(first)?.name
+      if (extra.length || (second === undefined ? category !== "in_game" : !nature)) return []
+      const values = (second ?? first).split("/").map(Number)
+      if (values.length !== 6 || values.some(value => !Number.isInteger(value) || value < 0 || value > (system === "sp" ? 32 : 252)) || values.reduce((sum, value) => sum + value, 0) > (system === "sp" ? 66 : 510)) return []
       const [hp, atk, def, spa, spd, spe] = values
-      return [{ nature, investment: { hp, atk, def, spa, spd, spe }, system, percent: choice.percent }]
+      return [{ ...(nature && { nature }), investment: { hp, atk, def, spa, spd, spe }, system, percent: choice.percent }]
     })
     .sort((a, b) => b.percent - a.percent)
   return {
@@ -293,6 +304,7 @@ export function normalizeUsage(payload: unknown): UsageSummary {
     format,
     rating: String(data["rating"] ?? ""),
     category,
+    ...(commonNature && { commonNature }),
     spreads
   }
 }
