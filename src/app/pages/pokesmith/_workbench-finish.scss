@@ -275,10 +275,6 @@
       background: #353b47;
       color: #fff;
     }
-    .live-shell .drag-grip {
-      color: #77808f;
-      flex-shrink: 0;
-    }
     .live-shell .card-controls {
       display: none;
     }
@@ -290,6 +286,8 @@
       place-items: center;
       margin: 4px 0 0;
       isolation: isolate;
+      perspective: 640px;
+      transform-style: preserve-3d;
     }
     .live-shell .battle-portrait::before {
       content: "";
@@ -302,6 +300,7 @@
       border: 1px solid #444c5b;
       background: #1a1e25;
       box-shadow: 0 7px 12px #0003;
+      transform: rotateX(58deg) translateZ(-9px);
     }
     .live-shell .mega-portrait::before {
       border-color: #75628f;
@@ -314,6 +313,7 @@
       inset: 0 0 18px;
       pointer-events: none;
       overflow: hidden;
+      transform-style: preserve-3d;
     }
     .live-shell .battle-render img {
       position: absolute;
@@ -328,9 +328,12 @@
       object-fit: contain;
       filter: drop-shadow(0 7px 5px #0005);
       user-select: none;
+      backface-visibility: hidden;
+      animation: battle-sprite-idle 3.6s ease-in-out infinite;
     }
     .live-shell .battle-render.still-render img {
       max-width: 140px;
+      animation: none;
     }
     .live-shell .sprite-unavailable {
       color: #abb2bf;
@@ -353,6 +356,20 @@
     .live-shell .fainted .battle-portrait {
       filter: grayscale(1);
       opacity: 0.55;
+    }
+    @keyframes battle-sprite-idle {
+      0%,
+      100% {
+        transform: translate(-50%, -50%) translateY(0) rotateZ(-0.7deg);
+      }
+      50% {
+        transform: translate(-50%, -50%) translateY(-5px) rotateZ(0.7deg);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .live-shell .battle-render img {
+        animation: none;
+      }
     }
     .live-shell .card-hp {
       flex-shrink: 0;

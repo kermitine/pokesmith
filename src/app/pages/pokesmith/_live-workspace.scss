@@ -180,10 +180,6 @@ body:has(.smith-app.live-mode) {
     font-size: 11px;
     margin-top: 2px;
   }
-  .live-shell .drag-grip {
-    font-size: 21px;
-    padding: 3px;
-  }
   .live-shell .card-edit {
     display: none;
     font-size: 11px;
@@ -848,10 +844,6 @@ body:has(.smith-app.live-mode) {
     .live-shell .battle-card-heading small {
       display: none;
     }
-    .live-shell .drag-grip {
-      font-size: 18px;
-      padding: 2px;
-    }
     .live-shell .card-edit,
     .live-shell .card-controls {
       display: none;
@@ -906,9 +898,6 @@ body:has(.smith-app.live-mode) {
     }
     .live-shell .zone-reserve .battle-card-heading strong {
       font-size: 10px;
-    }
-    .live-shell .zone-reserve .drag-grip {
-      font-size: 15px;
     }
     .live-shell .zone-reserve .compact-state {
       width: 19px;

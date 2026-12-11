@@ -54,9 +54,9 @@
                         [class.fainted]="state(side.id, name).hp === 0"
                         [class.compact-card]="zone.id === 'bench' || zone.id === 'reserve'"
                         [attr.data-species]="name"
-                        [attr.data-side]="side.id">
+                        [attr.data-side]="side.id"
+                        title="Drag anywhere on the card to reposition">
                         <div class="battle-card-heading">
-                          <span class="drag-grip" cdkDragHandle [attr.aria-label]="'Drag ' + name" title="Drag to a slot">⠿</span>
                           @if (zone.id === "bench" || zone.id === "reserve") {
                             <img [src]="sprite(displayName(side.id, name))" alt="" />
                           }
@@ -67,8 +67,8 @@
                               }}{{ state(side.id, name).tera ? " · Tera" : "" }}</small
                             >
                           </div>
-                          <button class="card-edit" (click)="edit(side.id, name)" [attr.aria-label]="'Edit live stats for ' + name">Stats</button
-                          ><button class="compact-state" (click)="showDetails(side.id, name)" [attr.aria-label]="'Edit battle state for ' + side.title + ' ' + name">⋯</button>
+                          <button class="card-edit" (pointerdown)="$event.stopPropagation()" (click)="edit(side.id, name)" [attr.aria-label]="'Edit live stats for ' + name">Stats</button
+                          ><button class="compact-state" (pointerdown)="$event.stopPropagation()" (click)="showDetails(side.id, name)" [attr.aria-label]="'Edit battle state for ' + side.title + ' ' + name">⋯</button>
                         </div>
                         @if ((zone.id === "left" || zone.id === "right") && open()) {
                           <div class="battle-portrait" [class.mega-portrait]="isMega(side.id, name)">
@@ -88,6 +88,7 @@
                             min="0"
                             max="100"
                             step="1"
+                            (pointerdown)="$event.stopPropagation()"
                             [attr.aria-label]="side.title + ' ' + name + ' HP percent'"
                             [attr.aria-valuetext]="state(side.id, name).hp + ' percent HP'"
                             [style.--hp-value]="state(side.id, name).hp + '%'"
@@ -99,13 +100,13 @@
                         <div class="card-controls">
                           <label class="card-move-label"
                             ><span class="sr-only">Move to</span
-                            ><select [attr.aria-label]="side.title + ' ' + name + ' position'" [ngModel]="zoneFor(side.id, name)" (ngModelChange)="move(side.id, name, $event)">
+                            ><select (pointerdown)="$event.stopPropagation()" [attr.aria-label]="side.title + ' ' + name + ' position'" [ngModel]="zoneFor(side.id, name)" (ngModelChange)="move(side.id, name, $event)">
                               <option value="left">Active left</option>
                               <option value="right">Active right</option>
                               <option value="bench">Bench</option>
                               <option value="reserve">{{ side.reserve }}</option>
                             </select></label
-                          ><button class="card-state-button" (click)="showDetails(side.id, name)" [attr.aria-label]="'Battle state for ' + side.title + ' ' + name">State</button>
+                          ><button class="card-state-button" (pointerdown)="$event.stopPropagation()" (click)="showDetails(side.id, name)" [attr.aria-label]="'Battle state for ' + side.title + ' ' + name">State</button>
                         </div>
                       </article>
                     } @empty {
@@ -160,6 +161,42 @@
               } @empty {
                 <p class="live-empty" role="status">Place your active Pokémon and at least one revealed opponent into the active slots to calculate damage and suggest actions. Fainted members cannot act.</p>
               }
+              <section class="potential-moves" aria-labelledby="potential-moves-title">
+                <div class="live-heading">
+                  <div>
+                    <h3 id="potential-moves-title">Opponent's potential moves</h3>
+                    <p>Move slots and estimated damage against your active Pokémon.</p>
+                  </div>
+                </div>
+                @for (opponent of opponentPotentialMoves(); track opponent.species) {
+                  <article class="potential-opponent">
+                    <header><strong>{{ displayName("enemy", opponent.species) }}</strong><small>{{ opponent.estimated ? "Usage estimate" : "Entered set" }} · {{ opponent.active ? "Active" : "Backline" }}</small></header>
+                    @if (opponent.moves.length) {
+                      <ul>
+                        @for (move of opponent.moves; track move.name) {
+                          <li>
+                            <span class="potential-move-name"><b>{{ move.name }}</b><small>{{ move.category }}</small></span>
+                            @if (move.hits.length) {
+                              <span class="potential-move-hits">
+                                @for (hit of move.hits; track hit.target) {
+                                  <span [class.damage-immune]="hit.max === 0">{{ displayName("own", hit.target) }} {{ hit.minPercent.toFixed(0) }}–{{ hit.maxPercent.toFixed(0) }}%{{ hit.max === 0 ? " · blocked" : "" }}</span>
+                                }
+                              </span>
+                            } @else {
+                              <small class="potential-move-note">{{ move.category === "Status" ? "Utility or disruption" : opponent.active ? "No active target" : "Not currently active" }}</small>
+                            }
+                          </li>
+                        }
+                      </ul>
+                    } @else {
+                      <p class="potential-move-note">Move data is unknown for this opponent.</p>
+                    }
+                  </article>
+                } @empty {
+                  <p class="live-empty">Reveal an opponent and place it in an active slot to see its potential moves.</p>
+                }
+                <p class="potential-moves-note">Usage estimates are possible sets, not a prediction of the move they will choose. Damage ranges assume the move connects and the current field stays in place.</p>
+              </section>
               <p class="live-hint">
                 Suggestions rank the recorded options, without predicting the opponent's next move or searching a full battle tree. Damage ranges assume the move connects; crits, random effects, and unrecorded state can change outcomes. A suggested
                 action is not executed automatically.
@@ -249,6 +286,18 @@
               <div class="damage-direction">
                 <button [class.active]="direction() === 'own'" (click)="direction.set('own')">Your moves</button><button [class.active]="direction() === 'enemy'" (click)="direction.set('enemy')">Opponent moves</button>
               </div>
+              @for (group of damageGroups(); track group.attacker + group.move) {
+                @if (group.spread && group.rows.length > 1) {
+                  <div class="spread-hit-summary">
+                    <strong>{{ displayName(group.side, group.attacker) }} · {{ group.move }} hits both active targets</strong>
+                    <div>
+                      @for (row of group.rows; track row.target) {
+                        <span>{{ displayName(row.side === "own" ? "enemy" : "own", row.target) }} <b>{{ row.minPercent.toFixed(1) }}–{{ row.maxPercent.toFixed(1) }}%</b>{{ row.max === 0 ? " · blocked" : "" }}</span>
+                      }
+                    </div>
+                  </div>
+                }
+              }
               <div class="live-damage-scroll" tabindex="0" aria-label="Live damage calculations">
                 <table>
                   <thead>
@@ -428,7 +477,7 @@
 <ng-template #megaControl let-side="side" let-name="name">
   @if (megaOptions(side, name).length) {
     <div class="mega-controls" [class.mega-selected]="isMega(side, name)">
-      <label class="mega-switch"
+      <label class="mega-switch" (pointerdown)="$event.stopPropagation()"
         ><input
           type="checkbox"
           role="switch"
@@ -438,7 +487,7 @@
           (change)="toggleMega(side, name, $any($event.target).checked)" /><span>Mega evolution</span><b>{{ isMega(side, name) ? "ON" : "OFF" }}</b></label
       >
       @if (megaOptions(side, name).length > 1) {
-        <select [attr.aria-label]="sideTitle(side) + ' ' + name + ' Mega form'" [ngModel]="megaChoice(side, name)" (ngModelChange)="chooseMega(side, name, $event)">
+        <select (pointerdown)="$event.stopPropagation()" [attr.aria-label]="sideTitle(side) + ' ' + name + ' Mega form'" [ngModel]="megaChoice(side, name)" (ngModelChange)="chooseMega(side, name, $event)">
           <option value="" disabled>Choose a Mega form</option>
           @for (option of megaOptions(side, name); track option.species) {
             <option [value]="option.species">{{ option.species }}</option>

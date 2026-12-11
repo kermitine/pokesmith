@@ -433,7 +433,12 @@ export function analyzeLiveBattle(context: LiveContext): LiveAdvice {
     const state = stateFor(context, "own", actor)
     const set = setFor(context, "own", actor)
     const worst = pressure(incoming, actor)
+    const seenSpreadMoves = new Set<string>()
     for (const row of outgoing.filter(row => row.attacker === actor && row.max > 0)) {
+      const moveTarget = getMoveData(row.move)?.target
+      const spreadMove = moveTarget === "allAdjacent" || moveTarget === "allAdjacentFoes"
+      if (spreadMove && seenSpreadMoves.has(row.move)) continue
+      if (spreadMove) seenSpreadMoves.add(row.move)
       let score = (Math.min(130, (mean(row) / Math.max(1, row.targetHp)) * 100) * row.accuracy) / 100
       if (row.min >= row.targetHp && !row.survival) score += 30
       const earlierThreat = incoming.filter(hit => hit.target === actor && hit.maxPercent >= state.hp && actsBefore(hit, row, context.field.room))
@@ -441,6 +446,10 @@ export function analyzeLiveBattle(context: LiveContext): LiveAdvice {
       if (row.speed === row.targetSpeed && row.priority === 0) score -= 3
       let reason = `${row.minPercent.toFixed(1)}–${row.maxPercent.toFixed(1)}% of ${row.target}'s max HP. ${row.note}`
       if (earlierThreat.length) reason += " A listed opposing attack may KO this user before it acts."
+      if (spreadMove) {
+        const spreadHits = outgoing.filter(hit => hit.attacker === actor && hit.move === row.move)
+        if (spreadHits.length > 1) reason += ` Spread damage: ${spreadHits.map(hit => `${hit.target} ${hit.minPercent.toFixed(1)}-${hit.maxPercent.toFixed(1)}%${hit.max === 0 ? " (blocked)" : ""}`).join("; ")}.`
+      }
       if (row.accuracy < 100) reason += ` ${row.accuracy}% base accuracy.`
       if (["Sucker Punch", "Thunderclap"].includes(row.move)) {
         score *= 0.65
@@ -459,7 +468,7 @@ export function analyzeLiveBattle(context: LiveContext): LiveAdvice {
           reason += ` Ally ${ally} could take ${friendly.minPercent.toFixed(1)}–${friendly.maxPercent.toFixed(1)}% too; check Protect or immunity.`
         }
       }
-      if (getMoveData(row.move)?.target === "allAdjacentFoes")
+      if (spreadMove)
         score += outgoing.filter(hit => hit.attacker === actor && hit.move === row.move && hit.target !== row.target).reduce((sum, hit) => sum + Math.min(60, (mean(hit) / Math.max(1, hit.targetHp)) * 100) * 0.6, 0)
       const target = getMoveData(row.move)?.target === "allAdjacentFoes" ? "All opposing slots" : getMoveData(row.move)?.target === "allAdjacent" ? "All adjacent Pokémon" : row.target
       actions.push({ actor, kind: "attack", label: row.move, target, score, reason, damage: row })
@@ -585,13 +594,20 @@ export function analyzeLiveBattle(context: LiveContext): LiveAdvice {
       const switched: LiveContext = { ...context, own: { ...context.own, active: context.own.active.map(name => (name === actor ? target : name)) as BattleLayout["active"] } }
       const danger = pressure(damageRows(switched, "enemy", [target]), target)
       const hp = stateFor(context, "own", target).hp
+      const currentOpportunity = Math.max(0, ...outgoing.filter(row => row.attacker === actor).map(row => (row.maxPercent * row.accuracy) / 100))
+      const switchOpportunity = Math.max(0, ...damageRows(switched, "own").filter(row => row.attacker === target).map(row => (row.maxPercent * row.accuracy) / 100))
+      const dangerReduction = worst - danger
+      const preventsKnockout = worst >= state.hp && danger < hp
+      const opensBetterMatchup = switchOpportunity >= currentOpportunity + 20
+      if (dangerReduction < 15 && !preventsKnockout && !opensBetterMatchup) continue
+      const opportunityChange = switchOpportunity - currentOpportunity
       actions.push({
         actor,
         kind: "switch",
         label: `Switch to ${target}`,
         target,
-        score: (worst - danger) * 0.4 + (worst >= state.hp ? 20 : 0) - (danger >= hp ? 35 : 0),
-        reason: `Listed maximum pressure changes from ${worst.toFixed(1)}% to ${danger.toFixed(1)}% of max HP across both foes. Incoming entry effects, new targeting, and hazards need manual review.`
+        score: 24 + Math.max(-40, Math.min(60, dangerReduction)) * 0.45 + (preventsKnockout ? 28 : 0) + Math.max(-15, Math.min(24, opportunityChange * 0.35)) - (danger >= hp ? 30 : 0),
+        reason: `Pivot value: listed maximum incoming pressure changes from ${worst.toFixed(1)}% to ${danger.toFixed(1)}% of max HP; best listed damage opportunity changes from ${currentOpportunity.toFixed(1)}% to ${switchOpportunity.toFixed(1)}%. Incoming entry effects, new targeting, and hazards need manual review.`
       })
     }
     return actions.sort((a, b) => b.score - a.score)
@@ -618,6 +634,13 @@ export function analyzeLiveBattle(context: LiveContext): LiveAdvice {
   }
   plans.sort((a, b) => b.score - a.score)
   const unique = plans.filter((plan, index) => !plans.slice(0, index).some(previous => previous.actions.map(a => `${a.actor}:${a.label}:${a.target}`).join("|") === plan.actions.map(a => `${a.actor}:${a.label}:${a.target}`).join("|")))
+  const recommended = unique.slice(0, 3)
+  const pivotPlan = unique.find(plan => plan.actions.some(action => action.kind === "switch"))
+  if (pivotPlan && !recommended.includes(pivotPlan)) {
+    if (recommended.length === 3) recommended[2] = pivotPlan
+    else recommended.push(pivotPlan)
+    recommended.sort((a, b) => b.score - a.score)
+  }
   if ([...outgoing, ...incoming].some(row => row.error)) warnings.push("Some calculations are unsupported and are excluded from damage-based suggestions.")
-  return { outgoing, incoming, plans: unique.slice(0, 3), warnings }
+  return { outgoing, incoming, plans: recommended, warnings }
 }

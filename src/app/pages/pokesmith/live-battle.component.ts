@@ -3,6 +3,7 @@ import { NgTemplateOutlet } from "@angular/common"
 import { A11yModule } from "@angular/cdk/a11y"
 import { FormsModule } from "@angular/forms"
 import { CdkDragDrop, DragDropModule } from "@angular/cdk/drag-drop"
+import { getMoveData } from "@data/move-data"
 import { NATURE_DETAILS, getNatureData } from "@data/nature-data"
 import { StatsTable } from "@data/types"
 import { checkIntimidate } from "@calc/engine/pre-damage-effects"
@@ -22,12 +23,15 @@ import {
   defaultLiveField,
   emptyLayout,
   LiveContext,
+  LiveDamage,
   LiveField,
   livePokemon,
   placePokemon,
   reconcileLayout,
   resolveLiveStats
 } from "../../../domain/pokesmith/live-battle"
+
+type LiveDamageGroup = { side: BattleSide; attacker: string; move: string; spread: boolean; rows: LiveDamage[] }
 
 @Component({ selector: "app-live-battle", imports: [FormsModule, DragDropModule, NgTemplateOutlet, A11yModule, BattleSpriteComponent], templateUrl: "./live-battle.component.html" })
 export class LiveBattleComponent {
@@ -112,6 +116,34 @@ export class LiveBattleComponent {
   context = computed<LiveContext>(() => ({ team: this.team(), enemies: this.enemies(), usage: this.usage(), own: this.own(), enemy: this.enemy(), ownState: this.ownState(), enemyState: this.enemyState(), field: this.field() }))
   advice = computed(() => analyzeLiveBattle(this.context()))
   damageRows = computed(() => (this.direction() === "own" ? this.advice().outgoing : this.advice().incoming))
+  damageGroups = computed<LiveDamageGroup[]>(() => {
+    const groups: LiveDamageGroup[] = []
+    for (const row of this.damageRows()) {
+      const spread = ["allAdjacent", "allAdjacentFoes"].includes(getMoveData(row.move)?.target ?? "")
+      const group = spread ? groups.find(candidate => candidate.spread && candidate.side === row.side && candidate.attacker === row.attacker && candidate.move === row.move) : undefined
+      if (group) group.rows.push(row)
+      else groups.push({ side: row.side, attacker: row.attacker, move: row.move, spread, rows: [row] })
+    }
+    return groups
+  })
+  opponentPotentialMoves = computed(() => {
+    const incoming = this.advice().incoming
+    const active = this.context().enemy.active
+    return this.enemies().map(rosterSet => {
+      const species = rosterSet.species
+      const set = this.setFor("enemy", species)
+      return {
+        species,
+        active: active.includes(species),
+        estimated: !!set.estimated,
+        moves: set.moves.map(name => ({
+          name,
+          category: getMoveData(name)?.category ?? "Unknown",
+          hits: incoming.filter(row => row.attacker === species && row.move === name)
+        }))
+      }
+    })
+  })
   turnOrder = computed(() => estimateTurnOrder(this.context(), this.orderMoves()))
 
   constructor() {
