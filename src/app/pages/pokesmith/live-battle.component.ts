@@ -77,11 +77,16 @@ export class LiveBattleComponent {
     { id: "own" as const, title: "Your side", reserve: "Not brought" }
   ]
   readonly zones = [
-    { id: "left" as const, label: "Active · left" },
-    { id: "right" as const, label: "Active · right" },
-    { id: "bench" as const, label: "Bench · two in back" },
+    { id: "left" as const, label: "Active left" },
+    { id: "right" as const, label: "Active right" },
+    { id: "bench" as const, label: "Bench" },
     { id: "reserve" as const, label: "Reserve" }
   ]
+  readonly matchupRows = [
+    { key: "weaknesses", label: "Weaknesses" },
+    { key: "resistances", label: "Resistances" },
+    { key: "immunities", label: "Immunities" }
+  ] as const
   readonly statuses = [
     { value: "", label: "Healthy" },
     { value: "brn", label: "Burned" },
@@ -272,6 +277,13 @@ export class LiveBattleComponent {
     const active = this.isMega(side, name)
     this.setState(side, name, { megaChoice: form })
     if (active) this.toggleMega(side, name, true)
+  }
+  quickMega(side: BattleSide, name: string): void {
+    if (!this.isMega(side, name) && !this.megaChoice(side, name)) {
+      this.showDetails(side, name)
+      return
+    }
+    this.toggleMega(side, name, !this.isMega(side, name))
   }
   toggleMega(side: BattleSide, name: string, enabled: boolean): void {
     const form = enabled ? this.megaChoice(side, name) : ""

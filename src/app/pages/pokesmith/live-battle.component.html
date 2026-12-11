@@ -34,6 +34,7 @@
             </div>
             <div class="battle-zones">
               @for (zone of zones; track zone.id) {
+                @let members = cards(side.id, zone.id);
                 <div
                   [class]="'battle-zone zone-' + zone.id"
                   cdkDropList
@@ -43,10 +44,10 @@
                   (cdkDropListDropped)="drop($event)"
                   [attr.aria-label]="side.title + ' ' + zone.label">
                   <h3>
-                    {{ zone.id === "reserve" ? side.reserve : zone.label }}<small>{{ cards(side.id, zone.id).length }}{{ zone.id === "bench" ? "/2" : zone.id === "left" || zone.id === "right" ? "/1" : "" }}</small>
+                    {{ zone.label }}<small>{{ members.length }}{{ zone.id === "bench" ? "/2" : zone.id === "left" || zone.id === "right" ? "/1" : "" }}</small>
                   </h3>
-                  <div class="zone-cards">
-                    @for (name of cards(side.id, zone.id); track name) {
+                  <div class="zone-cards" [style.--reserve-slots]="zone.id === 'reserve' ? (members.length || 1) : null">
+                    @for (name of members; track name) {
                       <article
                         class="battle-card"
                         cdkDrag
@@ -61,58 +62,25 @@
                             <img [src]="sprite(displayName(side.id, name))" alt="" />
                           }
                           <div>
-                            <strong>{{ displayName(side.id, name) }}</strong
+                            <strong [title]="displayName(side.id, name)">{{ displayName(side.id, name) }}</strong
                             ><small
                               >{{ state(side.id, name).hp === 0 ? "Fainted" : state(side.id, name).status || (zone.id === "reserve" ? (side.id === "enemy" ? "Unrevealed" : "Reserve") : "Ready")
                               }}{{ !champions() && state(side.id, name).tera ? " · Tera" : "" }}</small
                             >
                           </div>
-                          <button class="card-edit" (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()" (click)="edit(side.id, name)" [attr.aria-label]="'Edit live stats for ' + name">Stats</button
-                          ><button class="compact-state" (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()" (click)="showDetails(side.id, name)" [attr.aria-label]="'Edit battle state for ' + side.title + ' ' + name">⋯</button>
+                          @if ((zone.id === "left" || zone.id === "right") && megaOptions(side.id, name).length) {
+                            <button class="card-mega-toggle" [attr.aria-pressed]="isMega(side.id, name)" [attr.aria-label]="'Mega Evolution for ' + name" (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()" (click)="quickMega(side.id, name)">Mega</button>
+                          }
+                          <button class="compact-state" (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()" (click)="showDetails(side.id, name)" [attr.aria-label]="'Edit battle state for ' + side.title + ' ' + name">⋯</button>
                         </div>
                         @if ((zone.id === "left" || zone.id === "right") && open()) {
                           <div class="battle-portrait" [class.mega-portrait]="isMega(side.id, name)">
                             <app-battle-sprite [name]="displayName(side.id, name)" [back]="side.id === 'own'" [animated]="animations() && state(side.id, name).hp > 0" />
-                            <div class="battle-types" aria-label="Types">
-                              @for (type of setFor(side.id, name).types; track type) {
-                                <span>{{ type }}</span>
-                              }
-                            </div>
                           </div>
                         }
-                        @let defensiveTypes = defenseProfile(side.id, name);
-                        <div class="card-matchups" [attr.aria-label]="'Defensive type matchups for ' + displayName(side.id, name)">
-                          <div class="card-matchup-row">
-                            <strong>Weaknesses</strong>
-                            <div class="card-matchup-types">
-                              @for (entry of defensiveTypes.weaknesses; track entry.type) {
-                                <span class="card-matchup-type" [attr.title]="'Takes ' + entry.multiplier + 'x damage from ' + entry.type + ' moves'"><i [class]="typeBadge(entry.type)">{{ entry.type }}</i><small>{{ entry.multiplier }}x</small></span>
-                              } @empty {
-                                <span class="card-matchup-empty">None</span>
-                              }
-                            </div>
-                          </div>
-                          <div class="card-matchup-row">
-                            <strong>Resistances</strong>
-                            <div class="card-matchup-types">
-                              @for (entry of defensiveTypes.resistances; track entry.type) {
-                                <span class="card-matchup-type" [attr.title]="'Takes ' + entry.multiplier + 'x damage from ' + entry.type + ' moves'"><i [class]="typeBadge(entry.type)">{{ entry.type }}</i><small>{{ entry.multiplier }}x</small></span>
-                              } @empty {
-                                <span class="card-matchup-empty">None</span>
-                              }
-                            </div>
-                          </div>
-                          @if (defensiveTypes.immunities.length) {
-                            <div class="card-matchup-row">
-                              <strong>Immunities</strong>
-                              <div class="card-matchup-types">
-                                @for (entry of defensiveTypes.immunities; track entry.type) {
-                                  <span class="card-matchup-type" [attr.title]="'Immune to ' + entry.type + ' moves'"><i [class]="typeBadge(entry.type)">{{ entry.type }}</i></span>
-                                }
-                              </div>
-                            </div>
-                          }
-                        </div>
+                        @if (zone.id === "left" || zone.id === "right") {
+                          <ng-container *ngTemplateOutlet="matchups; context: { side: side.id, name, compact: true }" />
+                        }
                         <label class="card-hp"
                           ><span
                             >HP <output>{{ state(side.id, name).hp | number: "1.0-0" }}%</output></span
@@ -131,7 +99,6 @@
                             [ngModel]="state(side.id, name).hp"
                             (ngModelChange)="setState(side.id, name, { hp: $event, exactHp: undefined })"
                         /></label>
-                        <ng-container *ngTemplateOutlet="megaControl; context: { side: side.id, name }" />
                         <div class="card-controls">
                           <label class="card-move-label"
                             ><span class="sr-only">Move to</span
@@ -145,7 +112,7 @@
                         </div>
                       </article>
                     } @empty {
-                      <p class="drop-hint">{{ zone.id === "left" || zone.id === "right" ? "Drop active here" : zone.id === "bench" ? "Drop backline here" : "No remaining members" }}</p>
+                      <p class="drop-hint">Drop here</p>
                     }
                   </div>
                 </div>
@@ -481,6 +448,7 @@
             <option value="reserve">{{ selected.side === "own" ? "Not brought" : "Unrevealed / not brought" }}</option>
           </select></label
         >
+        <ng-container *ngTemplateOutlet="matchups; context: { side: selected.side, name: selected.name, compact: false }" />
         <ng-container *ngTemplateOutlet="megaControl; context: { side: selected.side, name: selected.name }" />
         <ng-container *ngTemplateOutlet="stateControl; context: { side: selected.side, name: selected.name }" />
         <button class="secondary-button" (click)="edit(selected.side, selected.name)">Edit stats & investment</button>
@@ -563,6 +531,34 @@
       }
     </div>
   }
+</ng-template>
+<ng-template #matchups let-side="side" let-name="name" let-compact="compact">
+  @let defensiveTypes = defenseProfile(side, name);
+  <div class="card-matchups" [class.compact-matchups]="compact" [attr.aria-label]="'Defensive type matchups for ' + displayName(side, name)">
+    @for (row of matchupRows; track row.key) {
+      @if (row.key !== "immunities" || defensiveTypes[row.key].length) {
+        <div class="card-matchup-row">
+          <strong>{{ row.label }}</strong>
+          <div class="card-matchup-types">
+            @for (entry of defensiveTypes[row.key]; track entry.type) {
+              <span class="card-matchup-type" [title]="entry.multiplier === 0 ? 'Immune to ' + entry.type : entry.type + ' ×' + entry.multiplier">
+                @if (compact) {
+                  <img [src]="'assets/sprites/types/' + entry.type.toLowerCase() + '.png'" [alt]="entry.type + ' ×' + entry.multiplier" draggable="false" />
+                } @else {
+                  <i [class]="typeBadge(entry.type)">{{ entry.type }}</i>
+                  @if (entry.multiplier !== 0) {
+                    <small>×{{ entry.multiplier }}</small>
+                  }
+                }
+              </span>
+            } @empty {
+              <span class="card-matchup-empty">None</span>
+            }
+          </div>
+        </div>
+      }
+    }
+  </div>
 </ng-template>
 <ng-template #stateControl let-side="side" let-name="name">
   <div class="card-state-controls">

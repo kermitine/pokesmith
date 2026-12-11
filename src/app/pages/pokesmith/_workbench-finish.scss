@@ -239,6 +239,9 @@
       flex: 1;
       min-height: 0;
     }
+    .live-shell .battle-zone h3 {
+      margin-bottom: 4px;
+    }
     .live-shell .battle-card {
       background: #20242c;
       border: 1px solid #3b414d;
@@ -249,6 +252,7 @@
       flex-direction: column;
       width: 100%;
       min-height: 0;
+      padding: 5px 6px;
     }
     .live-shell .battle-card-heading {
       flex-shrink: 0;
@@ -278,29 +282,38 @@
     .live-shell .card-controls {
       display: none;
     }
+    .live-shell .card-mega-toggle {
+      flex: none;
+      border: 1px solid #535063;
+      border-radius: 4px;
+      padding: 2px 5px;
+      color: #c6b7d9;
+      background: #282532;
+      font-size: 10px;
+      line-height: 16px;
+    }
+    .live-shell .card-mega-toggle[aria-pressed="true"] {
+      color: #f1e5ff;
+      background: #563d73;
+    }
     .live-shell .battle-portrait {
-      flex: 1;
-      min-height: 70px;
+      flex: 1 1 0;
+      min-height: 0;
       position: relative;
-      display: grid;
-      place-items: center;
-      margin: 4px 0 0;
+      margin: 2px 0;
       isolation: isolate;
-      perspective: 640px;
-      transform-style: preserve-3d;
     }
     .live-shell .battle-portrait::before {
       content: "";
       position: absolute;
       z-index: -1;
-      width: 72%;
-      height: 23%;
-      bottom: 15%;
+      inset-inline: 15%;
+      height: 16%;
+      bottom: 4%;
       border-radius: 50%;
       border: 1px solid #444c5b;
       background: #1a1e25;
       box-shadow: 0 7px 12px #0003;
-      transform: rotateX(58deg) translateZ(-9px);
     }
     .live-shell .mega-portrait::before {
       border-color: #75628f;
@@ -308,75 +321,40 @@
     }
     .live-shell .battle-render {
       display: grid;
-      place-items: center;
+      place-items: end center;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
       position: absolute;
-      inset: 0 0 18px;
+      inset: 2px 3px 5%;
       pointer-events: none;
-      overflow: hidden;
-      transform-style: preserve-3d;
     }
     .live-shell .battle-render img {
-      position: absolute;
-      left: 50%;
-      top: 50%;
-      transform: translate(-50%, -50%);
-      width: 100%;
-      height: 100%;
-      max-width: 190px;
-      max-height: 100%;
-      image-rendering: auto;
+      display: block;
+      width: min(100%, 220px);
+      height: min(100%, 185px);
       object-fit: contain;
-      filter: drop-shadow(0 7px 5px #0005);
+      object-position: center bottom;
+      filter: drop-shadow(0 4px 4px #0005);
       user-select: none;
-      backface-visibility: hidden;
-      animation: battle-sprite-idle 3.6s ease-in-out infinite;
-    }
-    .live-shell .battle-render.still-render img {
-      max-width: 140px;
-      animation: none;
     }
     .live-shell .sprite-unavailable {
       color: #abb2bf;
       font-size: 22px;
     }
-    .live-shell .battle-types {
-      position: absolute;
-      bottom: 0;
-      display: flex;
-      gap: 7px;
-      justify-content: center;
-      font-size: 11px;
-      line-height: 16px;
-      color: #a9b1be;
-    }
-    .live-shell .battle-types span + span {
-      border-left: 1px solid #565e6d;
-      padding-left: 7px;
-    }
     .live-shell .fainted .battle-portrait {
       filter: grayscale(1);
       opacity: 0.55;
     }
-    @keyframes battle-sprite-idle {
-      0%,
-      100% {
-        transform: translate(-50%, -50%) translateY(0) rotateZ(-0.7deg);
-      }
-      50% {
-        transform: translate(-50%, -50%) translateY(-5px) rotateZ(0.7deg);
-      }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .live-shell .battle-render img {
-        animation: none;
-      }
-    }
     .live-shell .card-hp {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
       flex-shrink: 0;
-      margin: 7px 0 3px;
+      margin: 2px 0 0;
     }
     .live-shell .card-hp > span {
       color: #aab3c1;
+      white-space: nowrap;
+      gap: 4px;
     }
     .live-shell .card-hp output {
       color: #cce3d6;
@@ -406,14 +384,43 @@
     .live-shell .card-hp input[type="range"].hp-low::-webkit-slider-runnable-track {
       background: linear-gradient(to right, #d39687 var(--hp-value), #11151b var(--hp-value));
     }
-    .live-shell .battle-card .mega-controls {
+    .live-shell .compact-matchups {
       flex-shrink: 0;
-      background: transparent;
+      min-height: 41px;
+      align-content: start;
+      gap: 1px;
+      margin: 2px 0;
+    }
+    .live-shell .compact-matchups .card-matchup-row {
+      grid-template-columns: 62px minmax(0, 1fr);
+      gap: 3px;
+      align-items: start;
+    }
+    .live-shell .compact-matchups .card-matchup-row > strong {
+      font-size: 8px;
+      line-height: 13px;
+      padding: 0;
+    }
+    .live-shell .compact-matchups .card-matchup-types {
+      flex-wrap: nowrap;
+      gap: 1px;
+    }
+    .live-shell .compact-matchups .card-matchup-type {
+      flex: 0 1 13px;
       border: 0;
-      border-top: 1px solid #3b414d;
-      border-radius: 0;
-      padding: 6px 0 0;
-      margin: 4px 0 0;
+      padding: 0;
+      background: transparent;
+    }
+    .live-shell .compact-matchups img {
+      display: block;
+      width: 100%;
+      height: 13px;
+      object-fit: contain;
+    }
+    .live-shell .compact-matchups .card-matchup-empty {
+      font-size: 9px;
+      line-height: 13px;
+      padding: 0;
     }
     .live-shell .mega-switch {
       color: #c0b4d2;
@@ -426,20 +433,27 @@
       background: #292531;
       border-color: #76638e;
     }
-    .live-shell .battle-card .mega-form-info {
-      display: none;
+    .live-shell .compact-card {
+      padding: 3px 4px;
     }
-    .live-shell .zone-reserve .zone-cards {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    .live-shell .compact-card .battle-card-heading img {
+      width: 25px;
+      height: 25px;
     }
-    .live-shell .compact-card .battle-card-heading strong {
+    .live-shell .battle-card-heading strong {
       font-size: 12px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
     .live-shell .compact-card .battle-card-heading small {
-      font-size: 11px;
+      display: none;
+    }
+    .live-shell .compact-card .compact-state {
+      width: 16px;
+      height: 22px;
+      flex: none;
+      font-size: 16px;
     }
     .live-shell .drop-hint {
       border: 1px dashed #434b59;
@@ -585,6 +599,59 @@
         font-size: 13px;
       }
     }
+    @media (max-width: 720px) and (orientation: portrait) {
+      .live-shell .live-board {
+        gap: 6px;
+      }
+      .live-shell .battle-zones,
+      .live-shell .battle-side-own .battle-zones {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: minmax(0, 1fr) auto auto;
+        gap: 3px;
+      }
+      .live-shell :is(.battle-side-own, .battle-side-enemy) .zone-left {
+        grid-column: 1;
+        grid-row: 1;
+      }
+      .live-shell :is(.battle-side-own, .battle-side-enemy) .zone-right {
+        grid-column: 2;
+        grid-row: 1;
+      }
+      .live-shell :is(.battle-side-own, .battle-side-enemy) :is(.zone-bench, .zone-reserve) {
+        grid-column: 1 / -1;
+        display: grid;
+        grid-template-columns: 44px minmax(0, 1fr);
+        align-items: center;
+        gap: 3px;
+      }
+      .live-shell .zone-bench {
+        grid-row: 2;
+      }
+      .live-shell .zone-reserve {
+        grid-row: 3;
+      }
+      .live-shell :is(.zone-bench, .zone-reserve) h3 {
+        margin: 0;
+      }
+      .live-shell .zone-reserve .zone-cards {
+        grid-template-columns: repeat(var(--reserve-slots, 6), minmax(0, 1fr));
+        gap: 2px;
+      }
+      .live-shell .zone-reserve .battle-card-heading {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        justify-items: center;
+        gap: 0;
+      }
+      .live-shell .zone-reserve .battle-card-heading > div {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        max-width: 100%;
+      }
+      .live-shell .zone-reserve .compact-state {
+        margin: 0;
+      }
+    }
     @media (max-width: 600px) {
       .topbar {
         padding: 0 16px;
@@ -624,12 +691,11 @@
       .live-shell .battle-side-title h2 {
         font-size: 13px;
       }
-      .live-shell .battle-zones {
-        grid-template-rows: minmax(130px, 1fr) 64px 43px;
-        gap: 3px;
-      }
       .live-shell .battle-zone {
         padding: 2px;
+      }
+      .live-shell .battle-zone h3 {
+        margin-bottom: 2px;
       }
       .live-shell .battle-zone h3,
       .live-shell .battle-zone h3 small {
@@ -649,21 +715,7 @@
         display: none;
       }
       .live-shell .battle-portrait {
-        min-height: 30px;
         margin: 0;
-      }
-      .live-shell .battle-render {
-        inset: 0;
-      }
-      .live-shell .battle-render img {
-        max-height: 90px;
-        max-width: 120px;
-      }
-      .live-shell .battle-types {
-        display: none;
-      }
-      .live-shell .battle-card .mega-controls {
-        display: none;
       }
       .live-shell .card-hp {
         flex-direction: row;
@@ -689,14 +741,172 @@
       .live-shell .compact-card {
         padding: 3px;
       }
-      .live-shell .zone-reserve .battle-card {
-        width: 125px;
+      .live-shell .zone-reserve .battle-card-heading img {
+        width: 19px;
+        height: 19px;
       }
-      .live-shell .zone-reserve .zone-cards {
-        display: flex;
+      .live-shell .zone-reserve .battle-card-heading strong {
+        font-size: 8px;
+      }
+      .live-shell .zone-reserve .compact-state {
+        width: 12px;
+        height: 19px;
+      }
+      .live-shell .compact-matchups .card-matchup-row {
+        grid-template-columns: 53px minmax(0, 1fr);
+      }
+      .live-shell .compact-matchups .card-matchup-row > strong {
+        font-size: 7px;
       }
       .live-shell .live-mobile-nav button {
         font-size: 11px;
+      }
+    }
+    @media (max-height: 720px) {
+      .live-shell .battle-side {
+        padding: 4px 6px;
+        gap: 3px;
+      }
+      .live-shell .battle-side-title {
+        padding-bottom: 2px;
+      }
+      .live-shell .battle-zones {
+        gap: 3px;
+      }
+      .live-shell .battle-zone {
+        padding: 1px 2px;
+      }
+      .live-shell .zone-cards {
+        gap: 3px;
+      }
+      .live-shell .zone-reserve .battle-card-heading img {
+        width: 19px;
+        height: 19px;
+      }
+      .live-shell .zone-reserve .compact-state {
+        height: 19px;
+      }
+      .live-shell .compact-card {
+        padding-block: 2px;
+      }
+      .live-shell .zone-bench .compact-card .card-hp {
+        margin: 0;
+      }
+      .live-shell .live-board .battle-card-heading small {
+        display: none;
+      }
+      .live-shell .live-board .card-hp input[type="range"] {
+        height: 16px;
+      }
+    }
+    @media (max-height: 660px) and (max-width: 720px) and (orientation: portrait), (max-height: 435px) {
+      .live-shell .live-board .compact-matchups {
+        display: none;
+      }
+      .live-shell .live-board .card-hp {
+        margin-top: 0;
+      }
+    }
+    @media (max-height: 680px) and (max-width: 600px) and (orientation: portrait) {
+      .live-shell {
+        grid-template-rows: 64px 18px minmax(0, 1fr) 38px;
+      }
+      .live-shell .live-appbar {
+        grid-template-rows: 24px 26px;
+        gap: 3px 6px;
+        padding: 4px 8px;
+      }
+      .live-shell .live-back {
+        padding: 4px 6px;
+        line-height: 14px;
+      }
+      .live-shell .live-app-actions button {
+        padding: 4px 7px;
+      }
+      .live-shell .battle-side-enemy {
+        margin-inline-start: 6px;
+      }
+      .live-shell .battle-side-own {
+        margin-inline-end: 6px;
+      }
+      .live-shell .zone-bench .compact-card {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .live-shell .zone-bench .compact-card .battle-card-heading {
+        flex: 1 1 60%;
+      }
+      .live-shell .zone-bench .compact-card .battle-card-heading img {
+        width: 16px;
+        height: 16px;
+      }
+      .live-shell .zone-bench .compact-card .compact-state {
+        width: 12px;
+        height: 18px;
+      }
+      .live-shell .zone-bench .compact-card .card-hp {
+        flex: 1 1 40%;
+      }
+      .live-shell .zone-bench .compact-card .card-hp input[type="range"] {
+        min-width: 0;
+      }
+      .live-shell .zone-bench .compact-card .card-hp > span {
+        display: none;
+      }
+      .live-shell .zone-bench h3 {
+        flex-wrap: wrap;
+        gap: 0 3px;
+      }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      .live-shell {
+        grid-template-rows: 34px 13px minmax(0, 1fr) 36px;
+      }
+      .live-shell .live-appbar {
+        display: flex;
+        gap: 10px;
+        padding: 3px 8px;
+      }
+      .live-shell .live-app-actions button {
+        padding: 4px 7px;
+        font-size: 11px;
+      }
+      .live-shell .live-layout {
+        padding-bottom: 3px;
+      }
+      .live-shell .live-board .zone-reserve .zone-cards {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .live-shell .live-board .zone-bench:has(.drop-hint) .drop-hint {
+        min-height: 20px;
+        padding: 0 3px;
+      }
+      .live-shell .live-board {
+        gap: 4px;
+      }
+      .live-shell .battle-side-enemy {
+        margin-inline-start: 5%;
+      }
+      .live-shell .battle-side-own {
+        margin-inline-end: 5%;
+      }
+      .live-shell .battle-side-title {
+        display: none;
+      }
+      .live-shell .battle-side {
+        grid-template-rows: minmax(0, 1fr);
+      }
+      .live-shell .live-board .zone-reserve .battle-card-heading img {
+        width: 15px;
+        height: 15px;
+      }
+      .live-shell .live-board .zone-reserve .compact-state {
+        width: 11px;
+        height: 15px;
+      }
+      .live-shell .live-board .zone-reserve .battle-card-heading strong {
+        font-size: 9px;
       }
     }
   }

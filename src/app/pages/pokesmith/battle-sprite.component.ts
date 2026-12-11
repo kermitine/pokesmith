@@ -10,7 +10,7 @@ import { battleSpriteSources } from "../../../domain/pokesmith/battle-sprites"
       <span class="sprite-unavailable" aria-label="Sprite unavailable">{{ name().slice(0, 2) }}</span>
     }
   `,
-  host: { class: "battle-render", "[class.still-render]": "still()" }
+  host: { class: "battle-render" }
 })
 export class BattleSpriteComponent {
   name = input.required<string>()
@@ -18,7 +18,6 @@ export class BattleSpriteComponent {
   animated = input(true)
   private failed = signal<string[]>([])
   source = computed(() => battleSpriteSources(this.name(), this.back(), this.animated()).find(src => !this.failed().includes(src)))
-  still = computed(() => !this.source()?.startsWith("https:"))
   onError(event: Event): void {
     const image = event.target as HTMLImageElement
     const src = this.source()
