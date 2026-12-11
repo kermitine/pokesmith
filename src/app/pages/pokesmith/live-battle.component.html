@@ -41,9 +41,9 @@
                 @for (name of cards(side.id, zone.id); track name) {
                   <article class="battle-card" cdkDrag [cdkDragData]="{ side: side.id, name }" [class.fainted]="state(side.id, name).hp === 0" [attr.data-species]="name" [attr.data-side]="side.id">
                     <div class="battle-card-heading">
-                      <span class="drag-grip" cdkDragHandle [attr.aria-label]="'Drag ' + name" title="Drag to a slot">⠿</span><img [src]="sprite(name)" alt="" />
+                      <span class="drag-grip" cdkDragHandle [attr.aria-label]="'Drag ' + name" title="Drag to a slot">⠿</span><img [src]="sprite(displayName(side.id, name))" alt="" />
                       <div>
-                        <strong>{{ name }}</strong
+                        <strong>{{ displayName(side.id, name) }}</strong
                         ><small
                           >{{ state(side.id, name).hp === 0 ? "Fainted" : state(side.id, name).status || (zone.id === "reserve" ? (side.id === "enemy" ? "Unrevealed" : "Not brought") : "Ready")
                           }}{{ state(side.id, name).tera ? " · Tera" : "" }}</small
@@ -51,6 +51,36 @@
                       </div>
                       <button class="card-edit" (click)="edit(side.id, name)" [attr.aria-label]="'Edit live stats for ' + name">Stats</button>
                     </div>
+                    @if (megaOptions(side.id, name).length) {
+                      <div class="mega-controls" [class.mega-selected]="isMega(side.id, name)">
+                        <label class="mega-switch"
+                          ><input
+                            type="checkbox"
+                            role="switch"
+                            [attr.aria-label]="side.title + ' ' + name + ' Mega evolution'"
+                            [checked]="isMega(side.id, name)"
+                            [disabled]="!megaChoice(side.id, name)"
+                            (change)="toggleMega(side.id, name, $any($event.target).checked)" /><span>Mega evolution</span><b>{{ isMega(side.id, name) ? "ON" : "OFF" }}</b></label
+                        >
+                        @if (megaOptions(side.id, name).length > 1) {
+                          <select [attr.aria-label]="side.title + ' ' + name + ' Mega form'" [ngModel]="megaChoice(side.id, name)" (ngModelChange)="chooseMega(side.id, name, $event)">
+                            <option value="" disabled>Choose a Mega form</option>
+                            @for (option of megaOptions(side.id, name); track option.species) {
+                              <option [value]="option.species">{{ option.species }}</option>
+                            }
+                          </select>
+                        }
+                        <small class="mega-form-info"
+                          >{{ setFor(side.id, name).types.join(" / ") }} · {{ setFor(side.id, name).ability || "Ability unknown" }}
+                          @if (isMega(side.id, name)) {
+                            · {{ setFor(side.id, name).item }}
+                          }
+                        </small>
+                        @if (isMega(side.id, name) && megaNote(side.id, name)) {
+                          <p class="mega-assumption">{{ megaNote(side.id, name) }}</p>
+                        }
+                      </div>
+                    }
                     <div class="card-hp">
                       <label>HP %<input type="number" min="0" max="100" [attr.aria-label]="side.title + ' ' + name + ' HP percent'" [ngModel]="state(side.id, name).hp" (ngModelChange)="setState(side.id, name, { hp: $event })" /></label>
                       <div class="hp-track"><span [style.width.%]="state(side.id, name).hp" [class.hp-low]="state(side.id, name).hp <= 30"></span></div>
@@ -77,14 +107,17 @@
                           ><input
                             type="checkbox"
                             [attr.aria-label]="side.title + ' ' + name + ' Terastallized'"
-                            [disabled]="!(state(side.id, name).teraType || setFor(side.id, name).teraType)"
+                            [disabled]="isMega(side.id, name) || !(state(side.id, name).teraType || setFor(side.id, name).teraType)"
                             [checked]="state(side.id, name).tera"
                             (change)="setState(side.id, name, { tera: $any($event.target).checked })" />Tera {{ state(side.id, name).teraType || setFor(side.id, name).teraType || "(set type in Stats)" }}</label
                         ><label><input type="checkbox" [checked]="state(side.id, name).protected" (change)="setState(side.id, name, { protected: $any($event.target).checked })" />Protected this turn</label
                         ><label><input type="checkbox" [checked]="state(side.id, name).fresh" (change)="setState(side.id, name, { fresh: $any($event.target).checked })" />Entry turn (Fake Out)</label
                         ><label><input type="checkbox" [checked]="state(side.id, name).abilityActive" (change)="setState(side.id, name, { abilityActive: $any($event.target).checked })" />Conditional ability active</label>
                         <label><input type="checkbox" [checked]="state(side.id, name).trapped || false" (change)="setState(side.id, name, { trapped: $any($event.target).checked })" />Trapped by a recorded effect</label>
-                        <label><input type="checkbox" [checked]="state(side.id, name).itemGone || false" (change)="setState(side.id, name, { itemGone: $any($event.target).checked })" />Item consumed / removed</label>
+                        <label
+                          ><input type="checkbox" [disabled]="isMega(side.id, name)" [checked]="!isMega(side.id, name) && (state(side.id, name).itemGone || false)" (change)="setState(side.id, name, { itemGone: $any($event.target).checked })" />Item
+                          consumed / removed</label
+                        >
                       </div>
                       <div class="boost-grid">
                         @for (stat of boostStats; track stat) {
@@ -229,7 +262,7 @@
         {{ index === 0 ? "Top action plan" : "Alternative " + index
         }}<span>
           @for (action of plan.actions; track action.actor; let last = $last) {
-            {{ action.actor }}: {{ action.label }}{{ last ? "" : " · " }}
+            {{ displayName("own", action.actor) }}: {{ action.label }}{{ last ? "" : " · " }}
           }
         </span>
       </summary>
@@ -237,8 +270,8 @@
         @for (action of plan.actions; track action.actor) {
           <article>
             <span class="action-kind">{{ action.kind }}</span>
-            <h3>{{ action.actor }} · {{ action.label }}</h3>
-            <b>{{ action.kind === "switch" ? "Bring in: " : "Target: " }}{{ action.target }}</b>
+            <h3>{{ displayName("own", action.actor) }} · {{ action.label }}</h3>
+            <b>{{ action.kind === "switch" ? "Bring in: " : "Target: " }}{{ displayName(action.kind === "switch" ? "own" : "enemy", action.target) }}</b>
             <p>{{ action.reason }}</p>
           </article>
         }
@@ -287,10 +320,10 @@
         @for (row of damageRows(); track $index) {
           <tr [class.damage-blocked]="row.max === 0">
             <th scope="row">
-              <strong>{{ row.attacker }}</strong
+              <strong>{{ displayName(row.side, row.attacker) }}</strong
               ><span>{{ row.move }}</span>
             </th>
-            <td>{{ row.target }}</td>
+            <td>{{ displayName(row.side === "own" ? "enemy" : "own", row.target) }}</td>
             <td>
               <b>{{ row.minPercent.toFixed(1) }}–{{ row.maxPercent.toFixed(1) }}%</b><small>{{ row.min }}–{{ row.max }} HP · {{ row.targetHp }} HP remaining</small>
             </td>

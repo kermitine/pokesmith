@@ -6,6 +6,7 @@ import { StatsTable } from "@data/types"
 import { checkIntimidate } from "@calc/engine/pre-damage-effects"
 import { BringPlan } from "../../../domain/pokesmith/bring-plan"
 import { ALL_TYPES, SetStats, TeamSet, UsageSummary } from "../../../domain/pokesmith/team-analysis"
+import { currentMegaForm, megaAssumption, megaCalculationSet, megaOptions, megaWeather, selectedMegaForm, setMegaForm } from "../../../domain/pokesmith/mega-evolution"
 import {
   activeNames,
   analyzeLiveBattle,
@@ -81,6 +82,7 @@ export class LiveBattleComponent {
   statTera = ""
   private ownKey = ""
   private enemyKey = ""
+  private megaWeatherOwner?: { side: BattleSide; name: string; form: string; previous: LiveField["weather"]; weather: LiveField["weather"] }
   context = computed<LiveContext>(() => ({ team: this.team(), enemies: this.enemies(), usage: this.usage(), own: this.own(), enemy: this.enemy(), ownState: this.ownState(), enemyState: this.enemyState(), field: this.field() }))
   advice = computed(() => analyzeLiveBattle(this.context()))
   damageRows = computed(() => (this.direction() === "own" ? this.advice().outgoing : this.advice().incoming))
@@ -104,11 +106,66 @@ export class LiveBattleComponent {
         }
         const editing = this.editor()
         if (editing && !(editing.side === "own" ? team : enemies).some(p => p.species === editing.name)) this.editor.set(null)
+        const owner = this.megaWeatherOwner
+        if (owner && !(owner.side === "own" ? team : enemies).some(set => set.species === owner.name)) this.megaWeatherOwner = undefined
       })
     })
   }
   setFor(side: BattleSide, name: string): TeamSet {
+    return megaCalculationSet(this.originalSet(side, name), this.state(side, name))
+  }
+  originalSet(side: BattleSide, name: string): TeamSet {
     return (side === "own" ? this.team() : this.enemies()).find(p => p.species === name)!
+  }
+  displayName(side: BattleSide, name: string): string {
+    return (side === "own" ? this.team() : this.enemies()).some(set => set.species === name) ? this.setFor(side, name).species : name
+  }
+  megaOptions(side: BattleSide, name: string) {
+    return megaOptions(this.originalSet(side, name))
+  }
+  isMega(side: BattleSide, name: string): boolean {
+    return !!currentMegaForm(this.originalSet(side, name), this.state(side, name))
+  }
+  megaChoice(side: BattleSide, name: string): string {
+    return selectedMegaForm(this.originalSet(side, name), this.state(side, name))
+  }
+  megaNote(side: BattleSide, name: string): string {
+    return megaAssumption(this.originalSet(side, name), this.state(side, name))
+  }
+  chooseMega(side: BattleSide, name: string, form: string): void {
+    if (!this.megaOptions(side, name).some(option => option.species === form)) return
+    const active = this.isMega(side, name)
+    this.setState(side, name, { megaChoice: form })
+    if (active) this.toggleMega(side, name, true)
+  }
+  toggleMega(side: BattleSide, name: string, enabled: boolean): void {
+    const form = enabled ? this.megaChoice(side, name) : ""
+    if (enabled && !form) {
+      this.message.set("Choose a Mega form first.")
+      return
+    }
+    const team = side === "own" ? this.team() : this.enemies()
+    const state = side === "own" ? this.ownState : this.enemyState
+    const previousForm = currentMegaForm(this.originalSet(side, name), this.state(side, name))
+    const next = setMegaForm(team, state(), name, form, defaultCombatState)
+    const owner = this.megaWeatherOwner
+    if (owner?.side === side && currentMegaForm(this.originalSet(side, owner.name), next[owner.name] ?? {}) !== owner.form) {
+      if (this.field().weather === owner.weather) this.field.update(field => ({ ...field, weather: owner.previous }))
+      this.megaWeatherOwner = undefined
+    }
+    state.set(next)
+    this.setState(side, name, { abilityActive: false })
+    const set = this.setFor(side, name)
+    if (form && form !== previousForm && this.layout(side).active.includes(name)) {
+      const weather = megaWeather(set.ability) as LiveField["weather"]
+      if (weather) {
+        this.megaWeatherOwner = { side, name, form, previous: this.field().weather, weather }
+        this.field.update(field => ({ ...field, weather }))
+      }
+    }
+    this.message.set(
+      form ? `${set.species} selected: ${set.types.join(" / ")} · ${set.ability}. One Mega preview per side. Damage and actions updated.` : `${set.species} restored for the live calculations. Field changes after the Mega toggle are retained.`
+    )
   }
   state(side: BattleSide, name: string): CombatState {
     return (side === "own" ? this.ownState() : this.enemyState())[name] ?? defaultCombatState()
@@ -141,6 +198,7 @@ export class LiveBattleComponent {
     this.setState(side, name, { boosts: { ...this.state(side, name).boosts, [stat]: Number(value) } })
   }
   updateField(key: keyof LiveField, value: string | number | boolean): void {
+    if (key === "weather") this.megaWeatherOwner = undefined
     if (["room", "ownTailwind", "enemyTailwind"].includes(key)) value = Math.max(0, Math.min(key === "room" ? 5 : 4, Math.trunc(Number(value) || 0)))
     this.field.update(field => ({ ...field, [key]: value }))
   }
@@ -175,6 +233,7 @@ export class LiveBattleComponent {
     this.message.set("Suggested four placed. Drag to adjust before or during the battle.")
   }
   reset(): void {
+    this.megaWeatherOwner = undefined
     this.own.set(emptyLayout(this.team()))
     this.enemy.set(emptyLayout(this.enemies()))
     this.ownState.set({})

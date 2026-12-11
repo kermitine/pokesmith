@@ -220,6 +220,57 @@
     opacity: 0.6;
     border-color: #8c526a;
   }
+  .mega-controls {
+    margin: 10px 0;
+    padding: 10px;
+    background: #21172e;
+    border: 1px solid #604478;
+    border-radius: 8px;
+  }
+  .mega-controls.mega-selected {
+    border-color: #c088ef;
+    background: linear-gradient(120deg, #56316b88, #2a1d39);
+  }
+  .mega-switch {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    color: #dec6f5;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .mega-switch input {
+    accent-color: #b379e7;
+    width: 17px;
+    height: 17px;
+    flex-shrink: 0;
+  }
+  .mega-switch b {
+    margin-left: auto;
+    font-size: 12px;
+    color: #dcb4ff;
+  }
+  .mega-controls select {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    margin-top: 9px;
+    padding: 7px;
+    font-size: 13px;
+  }
+  .mega-form-info {
+    display: block;
+    margin-top: 7px;
+    color: #c6abd9;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .mega-assumption {
+    font-size: 12px;
+    line-height: 1.6;
+    color: #dfbcad;
+    margin: 8px 0 0;
+  }
   .battle-card-heading {
     display: flex;
     align-items: center;

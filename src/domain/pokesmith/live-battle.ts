@@ -3,6 +3,7 @@ import { getFinalSpeed, getQPBoostedStat, isGrounded } from "@calc/engine/stats"
 import { getMoveData } from "@data/move-data"
 import { AbilityName, ItemName, NatureName, StatsTable, StatusName, Terrain, TypeName, Weather } from "@data/types"
 import { SetStats, TeamSet, UsageSummary } from "./team-analysis"
+import { currentMegaForm, megaAssumption, megaCalculationSet, MegaState } from "./mega-evolution"
 
 export type BattleSide = "own" | "enemy"
 export type BattleZone = "left" | "right" | "bench" | "reserve"
@@ -11,7 +12,7 @@ export interface BattleLayout {
   bench: string[]
   reserve: string[]
 }
-export interface CombatState {
+export interface CombatState extends MegaState {
   hp: number
   status: StatusName | ""
   boosts: Partial<StatsTable>
@@ -165,10 +166,11 @@ export function resolveLiveStats(set: TeamSet, usage?: UsageSummary, override?: 
 function stateFor(context: LiveContext, side: BattleSide, species: string): CombatState {
   return (side === "own" ? context.ownState : context.enemyState)[species] ?? defaultCombatState()
 }
-function setFor(context: LiveContext, side: BattleSide, species: string): TeamSet {
+export function effectiveLiveSet(context: LiveContext, side: BattleSide, species: string): TeamSet {
   const set = (side === "own" ? context.team : context.enemies).find(p => p.species === species)!
-  return stateFor(context, side, species).itemGone ? { ...set, item: "" } : set
+  return megaCalculationSet(set, stateFor(context, side, species))
 }
+const setFor = effectiveLiveSet
 const opposite = (side: BattleSide): BattleSide => (side === "own" ? "enemy" : "own")
 export function activeNames(context: LiveContext, side: BattleSide): string[] {
   const roster = side === "own" ? context.team : context.enemies
@@ -178,7 +180,7 @@ export function livePokemon(context: LiveContext, side: BattleSide, species: str
   const set = setFor(context, side, species)
   const state = stateFor(context, side, species)
   const { stats } = resolveLiveStats(set, side === "enemy" ? context.usage[species] : undefined, state.stats)
-  const pokemon = new Pokemon(species, {
+  const pokemon = new Pokemon(set.species, {
     level: stats.level,
     nature: stats.nature as NatureName,
     evs: stats.evs,
@@ -188,7 +190,7 @@ export function livePokemon(context: LiveContext, side: BattleSide, species: str
     item: (set.item as ItemName) || undefined,
     boosts: state.boosts,
     status: state.status,
-    teraType: state.tera && (state.teraType || set.teraType) ? ((state.teraType || set.teraType) as TypeName) : undefined,
+    teraType: state.tera && !set.species.includes("-Mega") && (state.teraType || set.teraType) ? ((state.teraType || set.teraType) as TypeName) : undefined,
     abilityOn: set.ability !== "Intimidate" && state.abilityActive,
     boostedStat: ["Protosynthesis", "Quark Drive"].includes(set.ability) ? "auto" : undefined
   })
@@ -329,6 +331,11 @@ export function analyzeLiveBattle(context: LiveContext): LiveAdvice {
   for (const side of ["own", "enemy"] as const)
     for (const name of activeNames(context, side)) {
       const set = setFor(context, side, name)
+      const original = (side === "own" ? context.team : context.enemies).find(set => set.species === name)!
+      const state = stateFor(context, side, name)
+      const assumption = megaAssumption(original, state)
+      if (assumption) warnings.push(`${name}: ${assumption}`)
+      if (currentMegaForm(original, state)) warnings.push(`${name}: using ${set.species} with ${set.ability}. Existing moves and investment are retained; this is a selected Mega scenario.`)
       const stats = resolveLiveStats(set, side === "enemy" ? context.usage[name] : undefined, stateFor(context, side, name).stats)
       if (stats.estimated) warnings.push(`${name}: ${stats.label}. Damage and Speed depend on this assumption.`)
       if (!set.moves.length) warnings.push(`${name}: moves unknown. Missing attacks cannot be treated as safe.`)
