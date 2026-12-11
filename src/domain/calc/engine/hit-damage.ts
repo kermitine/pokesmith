@@ -57,7 +57,7 @@ export function computeHitDamage(ctx: HitContext, state: HitState): number[] {
 }
 
 export function isSpreadMove(move: Move, field: Field): boolean {
-  return field.gameType !== "Singles" && ["allAdjacent", "allAdjacentFoes"].includes(move.target)
+  return field.gameType !== "Singles" && (field.spreadTargets ?? 2) > 1 && ["allAdjacent", "allAdjacentFoes"].includes(move.target)
 }
 
 function applyChain(value: number, mods: number[], lowerBound: number, upperBound: number): number {

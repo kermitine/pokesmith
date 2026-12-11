@@ -1,0 +1,310 @@
+<nav class="live-jump" aria-label="Live battle sections"><a href="#live-title">Battle board</a><a href="#actions-title">Suggested actions</a><a href="#live-damage-title">Damage ranges</a></nav>
+<section class="panel live-arena" aria-labelledby="live-title">
+  <div class="live-heading">
+    <div>
+      <p class="eyebrow">BATTLE COMPANION</p>
+      <h2 id="live-title">Live matchup</h2>
+      <p>Reveal their board. Position your four. Recalculate your options.</p>
+    </div>
+    <span class="turn-badge">Turn {{ turn() }}</span>
+  </div>
+  <div class="live-toolbar">
+    <button class="primary-button" [disabled]="!plan()" (click)="usePlan()">Use suggested four</button><button class="secondary-button" (click)="nextTurn()">Next turn</button><button class="text-button" (click)="reset()">Reset battle</button>
+  </div>
+  <p class="live-hint">
+    Drag cards using the grip, or use each card's Move to menu. Bench holds your two backline members. Opponents remain unrevealed until you place them. Set HP and field effects from the game; moving a card does not replay entry abilities.
+  </p>
+  @if (message()) {
+    <p class="live-message" role="status">{{ message() }}</p>
+  }
+  <div class="live-board" cdkDropListGroup>
+    @for (side of sides; track side.id) {
+      <section [class]="'battle-side battle-side-' + side.id" [attr.aria-label]="side.title + ' battle board'">
+        <div class="battle-side-title">
+          <h3>{{ side.title }}</h3>
+          <span>{{ layout(side.id).active[0] || layout(side.id).active[1] ? "Active slots and backline" : "Place the active Pokémon" }}</span>
+        </div>
+        <div class="battle-zones">
+          @for (zone of zones; track zone.id) {
+            <div
+              [class]="'battle-zone zone-' + zone.id"
+              cdkDropList
+              [cdkDropListData]="{ side: side.id, zone: zone.id }"
+              [cdkDropListEnterPredicate]="canEnter"
+              [cdkDropListSortingDisabled]="true"
+              (cdkDropListDropped)="drop($event)"
+              [attr.aria-label]="side.title + ' ' + zone.label">
+              <h4>
+                {{ zone.id === "reserve" ? side.reserve : zone.label }}<small>{{ cards(side.id, zone.id).length }}{{ zone.id === "bench" ? "/2" : zone.id === "left" || zone.id === "right" ? "/1" : "" }}</small>
+              </h4>
+              <div class="zone-cards">
+                @for (name of cards(side.id, zone.id); track name) {
+                  <article class="battle-card" cdkDrag [cdkDragData]="{ side: side.id, name }" [class.fainted]="state(side.id, name).hp === 0" [attr.data-species]="name" [attr.data-side]="side.id">
+                    <div class="battle-card-heading">
+                      <span class="drag-grip" cdkDragHandle [attr.aria-label]="'Drag ' + name" title="Drag to a slot">⠿</span><img [src]="sprite(name)" alt="" />
+                      <div>
+                        <strong>{{ name }}</strong
+                        ><small
+                          >{{ state(side.id, name).hp === 0 ? "Fainted" : state(side.id, name).status || (zone.id === "reserve" ? (side.id === "enemy" ? "Unrevealed" : "Not brought") : "Ready")
+                          }}{{ state(side.id, name).tera ? " · Tera" : "" }}</small
+                        >
+                      </div>
+                      <button class="card-edit" (click)="edit(side.id, name)" [attr.aria-label]="'Edit live stats for ' + name">Stats</button>
+                    </div>
+                    <div class="card-hp">
+                      <label>HP %<input type="number" min="0" max="100" [attr.aria-label]="side.title + ' ' + name + ' HP percent'" [ngModel]="state(side.id, name).hp" (ngModelChange)="setState(side.id, name, { hp: $event })" /></label>
+                      <div class="hp-track"><span [style.width.%]="state(side.id, name).hp" [class.hp-low]="state(side.id, name).hp <= 30"></span></div>
+                    </div>
+                    <label class="card-move-label"
+                      >Move to<select [attr.aria-label]="side.title + ' ' + name + ' position'" [ngModel]="zoneFor(side.id, name)" (ngModelChange)="move(side.id, name, $event)">
+                        <option value="left">Active left</option>
+                        <option value="right">Active right</option>
+                        <option value="bench">Bench</option>
+                        <option value="reserve">{{ side.reserve }}</option>
+                      </select></label
+                    >
+                    <details class="card-state">
+                      <summary>Battle state & boosts</summary>
+                      <label
+                        >Status<select [attr.aria-label]="side.title + ' ' + name + ' status'" [ngModel]="state(side.id, name).status" (ngModelChange)="setState(side.id, name, { status: $event })">
+                          @for (status of statuses; track status.value) {
+                            <option [value]="status.value">{{ status.label }}</option>
+                          }
+                        </select></label
+                      >
+                      <div class="card-checks">
+                        <label
+                          ><input
+                            type="checkbox"
+                            [attr.aria-label]="side.title + ' ' + name + ' Terastallized'"
+                            [disabled]="!(state(side.id, name).teraType || setFor(side.id, name).teraType)"
+                            [checked]="state(side.id, name).tera"
+                            (change)="setState(side.id, name, { tera: $any($event.target).checked })" />Tera {{ state(side.id, name).teraType || setFor(side.id, name).teraType || "(set type in Stats)" }}</label
+                        ><label><input type="checkbox" [checked]="state(side.id, name).protected" (change)="setState(side.id, name, { protected: $any($event.target).checked })" />Protected this turn</label
+                        ><label><input type="checkbox" [checked]="state(side.id, name).fresh" (change)="setState(side.id, name, { fresh: $any($event.target).checked })" />Entry turn (Fake Out)</label
+                        ><label><input type="checkbox" [checked]="state(side.id, name).abilityActive" (change)="setState(side.id, name, { abilityActive: $any($event.target).checked })" />Conditional ability active</label>
+                        <label><input type="checkbox" [checked]="state(side.id, name).trapped || false" (change)="setState(side.id, name, { trapped: $any($event.target).checked })" />Trapped by a recorded effect</label>
+                        <label><input type="checkbox" [checked]="state(side.id, name).itemGone || false" (change)="setState(side.id, name, { itemGone: $any($event.target).checked })" />Item consumed / removed</label>
+                      </div>
+                      <div class="boost-grid">
+                        @for (stat of boostStats; track stat) {
+                          <label
+                            >{{ stat.toUpperCase()
+                            }}<select [attr.aria-label]="side.title + ' ' + name + ' ' + stat + ' stage'" [ngModel]="state(side.id, name).boosts[stat] || 0" (ngModelChange)="setBoost(side.id, name, stat, $event)">
+                              @for (stage of stages; track stage) {
+                                <option [ngValue]="stage">{{ stage > 0 ? "+" + stage : stage }}</option>
+                              }
+                            </select></label
+                          >
+                        }
+                      </div>
+                      <label
+                        >Choice / move lock<select [ngModel]="state(side.id, name).lockedMove" (ngModelChange)="setState(side.id, name, { lockedMove: $event })">
+                          <option value="">None</option>
+                          @for (move of setFor(side.id, name).moves; track move) {
+                            <option>{{ move }}</option>
+                          }
+                        </select></label
+                      >
+                      @if (setFor(side.id, name).ability === "Intimidate" && (zone.id === "left" || zone.id === "right")) {
+                        <button class="secondary-button entry-button" (click)="intimidate(side.id, name)">Apply Intimidate once</button>
+                      }
+                    </details>
+                  </article>
+                } @empty {
+                  <p class="drop-hint">{{ zone.id === "left" || zone.id === "right" ? "Drop an active Pokémon here" : zone.id === "bench" ? "Drop the two in back here" : "No remaining members" }}</p>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+  </div>
+  <details class="live-field" open>
+    <summary>Current field</summary>
+    <div class="live-field-controls">
+      <label
+        >Weather<select aria-label="Live weather" [ngModel]="field().weather" (ngModelChange)="updateField('weather', $event)">
+          <option value="">None</option>
+          <option>Sun</option>
+          <option>Rain</option>
+          <option>Snow</option>
+          <option>Sand</option>
+          <option>Harsh Sunshine</option>
+          <option>Heavy Rain</option>
+          <option>Strong Winds</option>
+        </select></label
+      >
+      <label
+        >Terrain<select aria-label="Live terrain" [ngModel]="field().terrain" (ngModelChange)="updateField('terrain', $event)">
+          <option value="">None</option>
+          <option>Grassy</option>
+          <option>Psychic</option>
+          <option>Electric</option>
+          <option>Misty</option>
+        </select></label
+      >
+      <label>Trick Room turns<input aria-label="Trick Room turns remaining" type="number" min="0" max="5" [ngModel]="field().room" (ngModelChange)="updateField('room', $event)" /></label>
+      <label>Your Tailwind turns<input aria-label="Your Tailwind turns remaining" type="number" min="0" max="4" [ngModel]="field().ownTailwind" (ngModelChange)="updateField('ownTailwind', $event)" /></label>
+      <label>Their Tailwind turns<input aria-label="Opponent Tailwind turns remaining" type="number" min="0" max="4" [ngModel]="field().enemyTailwind" (ngModelChange)="updateField('enemyTailwind', $event)" /></label>
+      <label
+        >Your redirection<select aria-label="Your active redirection" [ngModel]="field().ownRedirect" (ngModelChange)="updateField('ownRedirect', $event)">
+          <option value="">None</option>
+          @for (name of own().active; track $index) {
+            @if (name) {
+              <option>{{ name }}</option>
+            }
+          }
+        </select></label
+      >
+      <label
+        >Their redirection<select aria-label="Opponent active redirection" [ngModel]="field().enemyRedirect" (ngModelChange)="updateField('enemyRedirect', $event)">
+          <option value="">None</option>
+          @for (name of enemy().active; track $index) {
+            @if (name) {
+              <option>{{ name }}</option>
+            }
+          }
+        </select></label
+      >
+      <button class="secondary-button" (click)="applySetters()">Apply active weather / terrain setters</button>
+    </div>
+    <div class="live-screen-controls">
+      @for (control of screenFields; track control.key) {
+        <label><input type="checkbox" [attr.aria-label]="control.label" [checked]="field()[control.key]" (change)="updateField(control.key, $any($event.target).checked)" />{{ control.label }}</label>
+      }
+    </div>
+  </details>
+  @if (editor(); as editing) {
+    <section class="live-stat-editor" aria-labelledby="live-stats-title">
+      <div class="live-heading">
+        <div>
+          <h3 id="live-stats-title">{{ editing.name }} · live stats</h3>
+          <p>{{ statsLabel(editing.side, editing.name) }}</p>
+        </div>
+        <button class="text-button" (click)="editor.set(null)">Close stats</button>
+      </div>
+      <div class="live-stat-fields">
+        <label>Level<input aria-label="Live stat level" type="number" min="1" max="100" [(ngModel)]="statLevel" /></label
+        ><label
+          >Nature<select aria-label="Live stat nature" [(ngModel)]="statNature">
+            @for (nature of natures; track nature) {
+              <option>{{ nature }}</option>
+            }
+          </select></label
+        ><label
+          >Investment rules<select aria-label="Live stat investment rules" [(ngModel)]="statSystem">
+            <option value="ev">Showdown EVs</option>
+            <option value="sp">Champions SPs</option>
+          </select></label
+        ><label
+          >Tera type<select aria-label="Live stat Tera type" [(ngModel)]="statTera">
+            <option value="">Unknown / none</option>
+            @for (type of types; track type) {
+              <option>{{ type }}</option>
+            }
+          </select></label
+        ><label class="wide-stat">{{ statSystem === "sp" ? "SPs" : "EVs" }} · HP/Atk/Def/SpA/SpD/Spe<input aria-label="Live stat investment values" [(ngModel)]="statInvestment" /></label
+        ><label class="wide-stat">IVs · HP/Atk/Def/SpA/SpD/Spe<input aria-label="Live stat IV values" [(ngModel)]="statIvs" /></label>
+      </div>
+      <button class="secondary-button" (click)="saveStats()">Apply live stats</button>
+      <p class="live-hint">These overrides apply to this battle session. Known moves, abilities, and items can be edited in the opposing movesets panel.</p>
+    </section>
+  }
+</section>
+
+<section class="panel live-actions" aria-labelledby="actions-title">
+  <div class="live-heading">
+    <div>
+      <p class="eyebrow">YOUR NEXT DECISION</p>
+      <h2 id="actions-title">Suggested actions</h2>
+      <p>Recalculated from the active slots, HP, stats, and current field.</p>
+    </div>
+    <span class="analysis-tag">Damage-backed heuristics</span>
+  </div>
+  @for (plan of advice().plans; track $index; let index = $index) {
+    <details class="live-action-plan" [open]="index === 0">
+      <summary>
+        {{ index === 0 ? "Top action plan" : "Alternative " + index
+        }}<span>
+          @for (action of plan.actions; track action.actor; let last = $last) {
+            {{ action.actor }}: {{ action.label }}{{ last ? "" : " · " }}
+          }
+        </span>
+      </summary>
+      <div class="action-pair">
+        @for (action of plan.actions; track action.actor) {
+          <article>
+            <span class="action-kind">{{ action.kind }}</span>
+            <h3>{{ action.actor }} · {{ action.label }}</h3>
+            <b>{{ action.kind === "switch" ? "Bring in: " : "Target: " }}{{ action.target }}</b>
+            <p>{{ action.reason }}</p>
+          </article>
+        }
+      </div>
+      <p class="live-plan-note">{{ plan.note }}</p>
+    </details>
+  } @empty {
+    <p class="live-empty" role="status">Place your active Pokémon and at least one revealed opponent into the active slots to calculate damage and suggest actions. Fainted members cannot act.</p>
+  }
+  <p class="live-hint">
+    Suggestions rank the recorded options, without predicting the opponent's next move or searching a full battle tree. Damage ranges assume the move connects; crits, random effects, and unrecorded state can change outcomes. A suggested action is not
+    executed automatically.
+  </p>
+  @if (advice().warnings.length) {
+    <details class="live-assumptions">
+      <summary>{{ advice().warnings.length }} set & calculation assumptions</summary>
+      <ul>
+        @for (warning of advice().warnings; track $index) {
+          <li>{{ warning }}</li>
+        }
+      </ul>
+    </details>
+  }
+</section>
+
+<section class="panel live-damage" aria-labelledby="live-damage-title">
+  <div class="live-heading">
+    <div>
+      <p class="eyebrow">ACTUAL DAMAGE RANGES</p>
+      <h2 id="live-damage-title">Active matchup calculations</h2>
+      <p>Percentages use the target's maximum HP; KO notes compare its current HP.</p>
+    </div>
+  </div>
+  <div class="damage-direction"><button [class.active]="direction() === 'own'" (click)="direction.set('own')">Your moves</button><button [class.active]="direction() === 'enemy'" (click)="direction.set('enemy')">Opponent moves</button></div>
+  <div class="live-damage-scroll" tabindex="0" aria-label="Live damage calculations">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">User / move</th>
+          <th scope="col">Target</th>
+          <th scope="col">Damage</th>
+          <th scope="col">Move order & notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of damageRows(); track $index) {
+          <tr [class.damage-blocked]="row.max === 0">
+            <th scope="row">
+              <strong>{{ row.attacker }}</strong
+              ><span>{{ row.move }}</span>
+            </th>
+            <td>{{ row.target }}</td>
+            <td>
+              <b>{{ row.minPercent.toFixed(1) }}–{{ row.maxPercent.toFixed(1) }}%</b><small>{{ row.min }}–{{ row.max }} HP · {{ row.targetHp }} HP remaining</small>
+            </td>
+            <td>
+              <span>Spe {{ row.speed }} vs {{ row.targetSpeed }} · priority {{ row.priority > 0 ? "+" + row.priority : row.priority }}</span
+              ><small>{{ row.note }}{{ row.accuracy < 100 ? " · " + row.accuracy + "% base accuracy" : "" }}</small>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="4">No recorded damaging moves between active slots yet.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>

@@ -44,7 +44,7 @@
         <div class="divider"></div>
         <div class="side-note">
           <span aria-hidden="true">⌘</span>
-          <p>Nicknames, forms, abilities, items, Tera types, and moves are recognized. EVs and IVs can stay in your paste.</p>
+          <p>Import forms, abilities, items, Tera types, and moves. EVs, IVs, nature, and level feed the live damage calculations.</p>
         </div>
         <div class="side-note">
           <span aria-hidden="true">◈</span>
@@ -70,7 +70,7 @@
         } @else {
           <div class="team-strip" aria-label="Select a Pokémon">
             @for (member of team(); track $index; let index = $index) {
-              <button class="team-slot" [class.selected]="tab() !== 'opponents' && selected() === index" [attr.aria-pressed]="tab() !== 'opponents' && selected() === index" (click)="select(index)">
+              <button class="team-slot" [class.selected]="(tab() === 'overview' || tab() === 'coverage') && selected() === index" [attr.aria-pressed]="(tab() === 'overview' || tab() === 'coverage') && selected() === index" (click)="select(index)">
                 <img [src]="sprite(member.species)" alt="" (error)="$any($event.target).style.visibility = 'hidden'" /><strong>{{ member.species }}</strong
                 ><span>
                   @for (type of effectiveTypes(member, teraIndex() === index); track type) {
@@ -85,8 +85,9 @@
               <button role="tab" [attr.aria-selected]="tab() === 'overview'" [class.active]="tab() === 'overview'" (click)="showTab('overview')">Overview</button
               ><button role="tab" [attr.aria-selected]="tab() === 'coverage'" [class.active]="tab() === 'coverage'" (click)="showTab('coverage')">Move coverage</button
               ><button role="tab" [attr.aria-selected]="tab() === 'opponents'" [class.active]="tab() === 'opponents'" (click)="showTab('opponents')">Team matchup</button>
+              <button role="tab" [attr.aria-selected]="tab() === 'live'" [class.active]="tab() === 'live'" (click)="showTab('live')">Live matchup</button>
             </div>
-            <label class="weather-label"
+            <label class="weather-label" [hidden]="tab() === 'live'"
               >Weather<select aria-label="Weather for move coverage" [ngModel]="weather()" (ngModelChange)="weather.set($event)">
                 <option value="">None</option>
                 <option>Sun</option>
@@ -97,107 +98,117 @@
             >
           </div>
 
-          @if (tab() === "opponents") {
-            <section class="opponent-workspace" aria-label="Whole-team opponent analysis">
-              <section class="panel opponent-entry">
-                <div class="opponent-title">
-                  <div>
-                    <p class="eyebrow">SEE THE WHOLE MATCHUP</p>
-                    <h2>Your team vs. their team</h2>
-                    <p>Every Pokémon. Every opposing slot. Coverage in both directions.</p>
-                  </div>
-                  <span class="team-count">{{ team().length }} vs {{ enemies().length || "—" }}</span>
+          <section class="opponent-workspace" [hidden]="tab() !== 'opponents' && tab() !== 'live'" aria-label="Whole-team opponent analysis">
+            @if (tab() === "opponents") {
+              <section class="panel matchup-launcher">
+                <div>
+                  <h2>Whole-team coverage</h2>
+                  <p>Compare the full roster in both directions. Manage opponents and battle advice in Live matchup.</p>
                 </div>
-
-                <form class="quick-add" (ngSubmit)="addOpponent()">
-                  <label for="opponent-name">Add an opponent</label>
-                  <div>
-                    <input id="opponent-name" name="opponentName" [(ngModel)]="opponentName" list="pokemon-species" autocomplete="off" placeholder="Start typing a Pokémon, then press Enter…" [disabled]="enemies().length >= 6" /><button
-                      class="primary-button"
-                      type="submit"
-                      [disabled]="!opponentName.trim() || enemies().length >= 6">
-                      Add <span aria-hidden="true">+</span>
-                    </button>
-                  </div>
-                  <datalist id="pokemon-species">
-                    @for (name of species; track name) {
-                      <option [value]="name"></option>
-                    }
-                  </datalist>
-                </form>
-                <div class="opponent-roster" aria-label="Opposing team">
-                  @for (enemy of enemies(); track enemy.species; let index = $index) {
-                    <div class="opponent-chip">
-                      <img [src]="sprite(enemy.species)" alt="" />
-                      <div>
-                        <strong>{{ enemy.species }}</strong
-                        ><small [class.pending]="usageLoading().includes(enemy.species)">{{
-                          usageLoading().includes(enemy.species) ? "Loading moves…" : usageErrors()[enemy.species] ? "Enter moves manually" : enemy.estimated ? "Common set estimate" : enemy.moves.length ? "Supplied moves" : "Moves unknown"
-                        }}</small>
-                      </div>
-                      <button type="button" [attr.aria-label]="'Remove ' + enemy.species" (click)="removeOpponent(index)">×</button>
-                    </div>
-                  } @empty {
-                    <p class="muted roster-hint">Add up to six names. Common moves, ability, and item load automatically.</p>
-                  }
+                <button class="secondary-button" (click)="showTab('live')">Open Live matchup</button>
+              </section>
+            }
+            <section class="panel opponent-entry" [hidden]="tab() !== 'live'">
+              <div class="opponent-title">
+                <div>
+                  <p class="eyebrow">SCOUT THE OTHER SIDE</p>
+                  <h2>Opposing team</h2>
+                  <p>Enter their preview roster. Reveal active Pokémon on the board below.</p>
                 </div>
+                <span class="team-count">{{ team().length }} vs {{ enemies().length || "—" }}</span>
+              </div>
 
-                <details class="paste-opponents" [open]="!enemies().length">
-                  <summary>Paste names or a Showdown team</summary>
-                  <label class="sr-only" for="opponent-input">Opponent team paste or names</label
-                  ><textarea
-                    class="opponent-input"
-                    id="opponent-input"
-                    [(ngModel)]="enemyText"
-                    placeholder="Incineroar, Rillaboom, Garchomp, Milotic, Rotom-Wash, Sneasler&#10;&#10;A full Showdown export works too. Supplied moves are preserved."></textarea>
-                  <div class="paste-actions">
-                    <button class="secondary-button" (click)="importEnemies()" [disabled]="!enemyText.trim()">Scout opposing team <span aria-hidden="true">→</span></button
-                    ><button class="text-button" (click)="exampleOpponents()">Try an example matchup</button>
-                  </div>
-                </details>
-                @if (enemyError()) {
-                  <p class="error-message" role="alert">{{ enemyError() }}</p>
-                }
-
-                <div class="scout-controls">
-                  <div class="usage-controls">
-                    <label
-                      >Usage format<select aria-label="Usage format" [ngModel]="selectedFormat()" (ngModelChange)="changeFormat($event)">
-                        @for (format of formats(); track format.code) {
-                          <option [value]="format.code">{{ format.name }}</option>
-                        } @empty {
-                          <option value="">Manual entry available</option>
-                        }
-                      </select></label
-                    ><label
-                      >Rating<select aria-label="Usage rating" [ngModel]="rating()" (ngModelChange)="changeRating($event)">
-                        @for (value of activeRatings(); track value) {
-                          <option [value]="value">{{ value }}</option>
-                        }
-                      </select></label
-                    >
-                  </div>
-                  <button class="secondary-button bulk-scout" [disabled]="scouting() || usageLoading().length > 0 || !enemies().length" (click)="scoutTeam()">
-                    {{ scouting() || usageLoading().length ? "Loading common movesets…" : "Load common movesets for all" }}
+              <form class="quick-add" (ngSubmit)="addOpponent()">
+                <label for="opponent-name">Add an opponent</label>
+                <div>
+                  <input id="opponent-name" name="opponentName" [(ngModel)]="opponentName" list="pokemon-species" autocomplete="off" placeholder="Start typing a Pokémon, then press Enter…" [disabled]="enemies().length >= 6" /><button
+                    class="primary-button"
+                    type="submit"
+                    [disabled]="!opponentName.trim() || enemies().length >= 6">
+                    Add <span aria-hidden="true">+</span>
                   </button>
                 </div>
-                <div class="scout-status">
-                  <span aria-live="polite"
-                    >{{ usageLoading().length ? "Loading " + usageLoading().length + " opposing sets…" : enemies().length ? knownOpponents() + " of " + enemies().length + " opposing movesets available" : "MunchStats usage data" }}
-                    @if (month()) {
-                      · {{ month() }}
-                    }
-                  </span>
-                  @if (enemies().length) {
-                    <button class="text-button" (click)="clearOpponents()">Clear opponents</button>
+                <datalist id="pokemon-species">
+                  @for (name of species; track name) {
+                    <option [value]="name"></option>
                   }
-                </div>
-                @if (usageError()) {
-                  <p class="error-message" role="status">{{ usageError() }}</p>
+                </datalist>
+              </form>
+              <div class="opponent-roster" aria-label="Opposing team">
+                @for (enemy of enemies(); track enemy.species; let index = $index) {
+                  <div class="opponent-chip">
+                    <img [src]="sprite(enemy.species)" alt="" />
+                    <div>
+                      <strong>{{ enemy.species }}</strong
+                      ><small [class.pending]="usageLoading().includes(enemy.species)">{{
+                        usageLoading().includes(enemy.species) ? "Loading moves…" : usageErrors()[enemy.species] ? "Enter moves manually" : enemy.estimated ? "Common set estimate" : enemy.moves.length ? "Supplied moves" : "Moves unknown"
+                      }}</small>
+                    </div>
+                    <button type="button" [attr.aria-label]="'Remove ' + enemy.species" (click)="removeOpponent(index)">×</button>
+                  </div>
+                } @empty {
+                  <p class="muted roster-hint">Add up to six names. Common moves, ability, and item load automatically.</p>
                 }
-              </section>
+              </div>
 
-              @if (enemies().length) {
+              <details class="paste-opponents" [open]="!enemies().length">
+                <summary>Paste names or a Showdown team</summary>
+                <label class="sr-only" for="opponent-input">Opponent team paste or names</label
+                ><textarea
+                  class="opponent-input"
+                  id="opponent-input"
+                  [(ngModel)]="enemyText"
+                  placeholder="Incineroar, Rillaboom, Garchomp, Milotic, Rotom-Wash, Sneasler&#10;&#10;A full Showdown export works too. Supplied moves are preserved."></textarea>
+                <div class="paste-actions">
+                  <button class="secondary-button" (click)="importEnemies()" [disabled]="!enemyText.trim()">Scout opposing team <span aria-hidden="true">→</span></button
+                  ><button class="text-button" (click)="exampleOpponents()">Try an example matchup</button>
+                </div>
+              </details>
+              @if (enemyError()) {
+                <p class="error-message" role="alert">{{ enemyError() }}</p>
+              }
+
+              <div class="scout-controls">
+                <div class="usage-controls">
+                  <label
+                    >Usage format<select aria-label="Usage format" [ngModel]="selectedFormat()" (ngModelChange)="changeFormat($event)">
+                      @for (format of formats(); track format.code) {
+                        <option [value]="format.code">{{ format.name }}</option>
+                      } @empty {
+                        <option value="">Manual entry available</option>
+                      }
+                    </select></label
+                  ><label
+                    >Rating<select aria-label="Usage rating" [ngModel]="rating()" (ngModelChange)="changeRating($event)">
+                      @for (value of activeRatings(); track value) {
+                        <option [value]="value">{{ value }}</option>
+                      }
+                    </select></label
+                  >
+                </div>
+                <button class="secondary-button bulk-scout" [disabled]="scouting() || usageLoading().length > 0 || !enemies().length" (click)="scoutTeam()">
+                  {{ scouting() || usageLoading().length ? "Loading common movesets…" : "Load common movesets for all" }}
+                </button>
+              </div>
+              <div class="scout-status">
+                <span aria-live="polite"
+                  >{{ usageLoading().length ? "Loading " + usageLoading().length + " opposing sets…" : enemies().length ? knownOpponents() + " of " + enemies().length + " opposing movesets available" : "MunchStats usage data" }}
+                  @if (month()) {
+                    · {{ month() }}
+                  }
+                </span>
+                @if (enemies().length) {
+                  <button class="text-button" (click)="clearOpponents()">Clear opponents</button>
+                }
+              </div>
+              @if (usageError()) {
+                <p class="error-message" role="status">{{ usageError() }}</p>
+              }
+            </section>
+
+            <app-live-battle [hidden]="tab() !== 'live'" [team]="team()" [enemies]="enemies()" [usage]="usage()" [plan]="recommendations().plans[0]" />
+            @if (enemies().length) {
+              @if (tab() === "live") {
                 <section class="panel strategy-panel" aria-labelledby="strategy-title">
                   <div class="strategy-heading">
                     <div>
@@ -396,7 +407,8 @@
                     <p>Team-preview principles: <a href="https://www.vgcguide.com/team-preview" target="_blank" rel="noopener noreferrer">Aaron Zheng's VGC Guide</a>. Use the Damage calculator to check critical KOs and survival before committing.</p>
                   </details>
                 </section>
-
+              }
+              @if (tab() === "opponents") {
                 <div class="matchup-summary" aria-label="Team matchup summary">
                   <div>
                     <strong
@@ -512,87 +524,83 @@
                   </section>
                 }
                 <p class="matchup-caveat">Type effectiveness, not predicted damage or KO chances. Common sets combine independent usage rankings; they aren’t confirmed opposing sets. Unknown moves stay unknown.</p>
-
-                <details class="panel opponent-editors">
-                  <summary><span>Review & edit opposing movesets</span><small>Known details always override estimates</small></summary>
-                  <div class="enemy-editor-list">
-                    @for (enemy of enemies(); track enemy.species; let index = $index) {
-                      <article class="enemy-card">
-                        <div class="enemy-heading">
-                          <img [src]="sprite(enemy.species)" alt="" />
-                          <div>
-                            <h3>{{ enemy.species }}</h3>
-                            <small>{{ enemy.estimated ? "Estimated fields · editable" : enemy.moves.length ? "Supplied set" : "Moves unknown" }}</small>
-                          </div>
-                          <button class="text-button" [disabled]="usageLoading().includes(enemy.species)" (click)="estimate(index)">{{ usageLoading().includes(enemy.species) ? "Loading…" : "Reload common set" }}</button>
-                        </div>
-                        <div class="enemy-fields">
-                          <label
-                            >Ability<select [attr.aria-label]="enemy.species + ' ability'" [ngModel]="enemy.ability" (ngModelChange)="editEnemy(index, 'ability', $event)">
-                              <option value="">Unknown</option>
-                              @for (ability of abilities(enemy.species); track ability) {
-                                <option>{{ ability }}</option>
-                              }
-                            </select></label
-                          ><label>Item<input [attr.aria-label]="enemy.species + ' item'" [ngModel]="enemy.item" (change)="editEnemy(index, 'item', $any($event.target).value)" placeholder="Unknown" /></label
-                          ><label class="moves-field"
-                            >Moves, separated by commas<input
-                              [attr.aria-label]="enemy.species + ' moves'"
-                              [ngModel]="enemy.moves.join(', ')"
-                              (change)="editEnemy(index, 'moves', $any($event.target).value)"
-                              placeholder="Earthquake, Rock Slide, Protect"
-                          /></label>
-                        </div>
-                        @if (usageErrors()[enemy.species]) {
-                          <p class="error-message" role="status">{{ usageErrors()[enemy.species] }}</p>
-                        }
-                        @if (usage()[enemy.species]; as stats) {
-                          <div class="usage-moves">
-                            @for (move of stats.moves.slice(0, 6); track move.name) {
-                              <span
-                                >{{ move.name }} <b>{{ move.percent.toFixed(1) }}%</b></span
-                              >
-                            }
-                          </div>
-                          <p class="fineprint">MunchStats · {{ stats.month }} · rating {{ stats.rating }}. Percentages describe moves carried, not which move will be selected this turn.</p>
-                        }
-                      </article>
-                    }
-                  </div>
-                </details>
-                <details class="panel fit-section">
-                  <summary>Defensive fits across the opposing team</summary>
-                  <div class="fit-content">
-                    <p class="fineprint">A type-based screen across all entered opponents, without damage rolls, current HP, targeting, or turn order. Uncheck members already active, fainted, or not brought.</p>
-                    <div class="availability">
-                      @for (member of team(); track $index; let index = $index) {
-                        <label><input type="checkbox" [checked]="!excluded().includes(index)" (change)="toggleExcluded(index)" />{{ member.species }}</label>
-                      }
-                    </div>
-                    @for (fit of fits(); track $index; let rank = $index) {
-                      <div class="fit-row">
-                        <span class="fit-rank">{{ rank + 1 }}</span
-                        ><strong>{{ fit.set.species }}</strong
-                        ><span [class]="'fit-result ' + cellClass(fit.worst)">{{ fit.worst === Infinity ? "No damaging moves" : "Worst matchup: " + label(fit.worst) }}</span
-                        ><small>
-                          @for (check of fit.checks.slice(0, 4); track $index) {
-                            <span>{{ check.species }} · {{ check.move }} {{ label(check.multiplier) }}</span>
-                          }
-                          {{ fit.unknown ? "Some opposing moves are estimated or unknown." : "Based on supplied damaging moves." }}</small
-                        >
-                      </div>
-                    }
-                  </div>
-                </details>
-              } @else {
-                <div class="panel matchup-empty">
-                  <span aria-hidden="true">⇄</span>
-                  <h3>One view. Your entire matchup.</h3>
-                  <p>Add or paste the opposing team to see two complete grids: what all your Pokémon can hit, and which opposing moves threaten them.</p>
-                </div>
               }
-            </section>
-          } @else if (current(); as pokemon) {
+              <details class="panel opponent-editors" [hidden]="tab() !== 'live'">
+                <summary><span>Review & edit opposing movesets</span><small>Known details always override estimates</small></summary>
+                <div class="enemy-editor-list">
+                  @for (enemy of enemies(); track enemy.species; let index = $index) {
+                    <article class="enemy-card">
+                      <div class="enemy-heading">
+                        <img [src]="sprite(enemy.species)" alt="" />
+                        <div>
+                          <h3>{{ enemy.species }}</h3>
+                          <small>{{ enemy.estimated ? "Estimated fields · editable" : enemy.moves.length ? "Supplied set" : "Moves unknown" }}</small>
+                        </div>
+                        <button class="text-button" [disabled]="usageLoading().includes(enemy.species)" (click)="estimate(index)">{{ usageLoading().includes(enemy.species) ? "Loading…" : "Reload common set" }}</button>
+                      </div>
+                      <div class="enemy-fields">
+                        <label
+                          >Ability<select [attr.aria-label]="enemy.species + ' ability'" [ngModel]="enemy.ability" (ngModelChange)="editEnemy(index, 'ability', $event)">
+                            <option value="">Unknown</option>
+                            @for (ability of abilities(enemy.species); track ability) {
+                              <option>{{ ability }}</option>
+                            }
+                          </select></label
+                        ><label>Item<input [attr.aria-label]="enemy.species + ' item'" [ngModel]="enemy.item" (change)="editEnemy(index, 'item', $any($event.target).value)" placeholder="Unknown" /></label
+                        ><label class="moves-field"
+                          >Moves, separated by commas<input [attr.aria-label]="enemy.species + ' moves'" [ngModel]="enemy.moves.join(', ')" (change)="editEnemy(index, 'moves', $any($event.target).value)" placeholder="Earthquake, Rock Slide, Protect"
+                        /></label>
+                      </div>
+                      @if (usageErrors()[enemy.species]) {
+                        <p class="error-message" role="status">{{ usageErrors()[enemy.species] }}</p>
+                      }
+                      @if (usage()[enemy.species]; as stats) {
+                        <div class="usage-moves">
+                          @for (move of stats.moves.slice(0, 6); track move.name) {
+                            <span
+                              >{{ move.name }} <b>{{ move.percent.toFixed(1) }}%</b></span
+                            >
+                          }
+                        </div>
+                        <p class="fineprint">MunchStats · {{ stats.month }} · rating {{ stats.rating }}. Percentages describe moves carried, not which move will be selected this turn.</p>
+                      }
+                    </article>
+                  }
+                </div>
+              </details>
+              <details class="panel fit-section" [hidden]="tab() !== 'opponents'">
+                <summary>Defensive fits across the opposing team</summary>
+                <div class="fit-content">
+                  <p class="fineprint">A type-based screen across all entered opponents, without damage rolls, current HP, targeting, or turn order. Uncheck members already active, fainted, or not brought.</p>
+                  <div class="availability">
+                    @for (member of team(); track $index; let index = $index) {
+                      <label><input type="checkbox" [checked]="!excluded().includes(index)" (change)="toggleExcluded(index)" />{{ member.species }}</label>
+                    }
+                  </div>
+                  @for (fit of fits(); track $index; let rank = $index) {
+                    <div class="fit-row">
+                      <span class="fit-rank">{{ rank + 1 }}</span
+                      ><strong>{{ fit.set.species }}</strong
+                      ><span [class]="'fit-result ' + cellClass(fit.worst)">{{ fit.worst === Infinity ? "No damaging moves" : "Worst matchup: " + label(fit.worst) }}</span
+                      ><small>
+                        @for (check of fit.checks.slice(0, 4); track $index) {
+                          <span>{{ check.species }} · {{ check.move }} {{ label(check.multiplier) }}</span>
+                        }
+                        {{ fit.unknown ? "Some opposing moves are estimated or unknown." : "Based on supplied damaging moves." }}</small
+                      >
+                    </div>
+                  }
+                </div>
+              </details>
+            } @else {
+              <div class="panel matchup-empty">
+                <span aria-hidden="true">⇄</span>
+                <h3>One view. Your entire matchup.</h3>
+                <p>Add or paste the opposing team to see two complete grids: what all your Pokémon can hit, and which opposing moves threaten them.</p>
+              </div>
+            }
+          </section>
+          @if ((tab() === "overview" || tab() === "coverage") && current(); as pokemon) {
             <section class="member-panel panel">
               <div class="member-heading">
                 <div>

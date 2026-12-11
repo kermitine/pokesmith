@@ -5,8 +5,6 @@ import { AbilityName, Gender, ItemName, MoveName, NatureName, PokemonData, Pokem
 
 const DEFAULT_LEVEL = 50
 
-const MAX_IVS: StatsTable = Object.freeze({ hp: 31, atk: 31, def: 31, spa: 31, spd: 31, spe: 31 })
-
 const EMPTY_STATS: StatsTable = Object.freeze({ hp: 0, atk: 0, def: 0, spa: 0, spd: 0, spe: 0 })
 
 function spPoints(sp: number): number {
@@ -14,6 +12,8 @@ function spPoints(sp: number): number {
 }
 
 type PokemonOptions = Partial<StatePokemon> & {
+  level?: number
+  ivs?: Partial<StatsTable>
   curHP?: number
   sps?: Partial<StatsTable>
   boosts?: Partial<StatsTable>
@@ -38,7 +38,8 @@ export class Pokemon {
   disabledItem?: ItemName
   teraType?: TypeName
   nature: NatureName
-  readonly ivs = MAX_IVS
+  readonly ivs: StatsTable
+  evs?: StatsTable
   sps: StatsTable
   boosts: StatsTable
   rawStats: StatsTable
@@ -55,9 +56,11 @@ export class Pokemon {
     this.hasOverriddenTypes = options.hasOverriddenTypes ?? options.overrides?.types !== undefined
     this.addedType = options.addedType
     this.weightKg = this.pokemonData.weightKg
-    this.level = DEFAULT_LEVEL
+    this.level = options.level ?? DEFAULT_LEVEL
+    this.ivs = Pokemon.withDefault(options.ivs, 31)
+    this.evs = options.evs ? Pokemon.withDefault(options.evs, 0) : undefined
     this.gender = options.gender || this.pokemonData.gender || "M"
-    this.ability = options.ability || this.pokemonData.abilities?.[0]
+    this.ability = Object.hasOwn(options, "ability") ? options.ability : this.pokemonData.abilities?.[0]
     this.abilityOn = !!options.abilityOn
     this.alliesFainted = options.alliesFainted
     this.boostedStat = options.boostedStat
@@ -210,6 +213,9 @@ export class Pokemon {
         gender: this.gender,
         nature: this.nature,
         sps: this.sps,
+        evs: this.evs,
+        ivs: this.ivs,
+        level: this.level,
         boosts: this.boosts,
         originalCurrentHp: this.originalCurrentHp,
         status: this.status,
@@ -226,15 +232,15 @@ export class Pokemon {
   private calcStat(stat: StatID, nature: NatureData | undefined): number {
     const base = this.pokemonData.baseStats[stat]
     const iv = this.ivs[stat]
-    const sp = this.sps[stat]
+    const investment = this.evs ? Math.floor(this.evs[stat] / 4) : spPoints(this.sps[stat])
 
     if (stat === "hp") {
-      return base === 1 ? base : Math.floor(((base * 2 + iv + spPoints(sp)) * this.level) / 100) + this.level + 10
+      return base === 1 ? base : Math.floor(((base * 2 + iv + investment) * this.level) / 100) + this.level + 10
     }
 
     const multiplier = nature?.plus === stat && nature?.minus === stat ? 1 : nature?.plus === stat ? 1.1 : nature?.minus === stat ? 0.9 : 1
 
-    return Math.floor((Math.floor(((base * 2 + iv + spPoints(sp)) * this.level) / 100) + 5) * multiplier)
+    return Math.floor((Math.floor(((base * 2 + iv + investment) * this.level) / 100) + 5) * multiplier)
   }
 
   private static withDefault(current: Partial<StatsTable> | undefined, value: number): StatsTable {

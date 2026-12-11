@@ -65,7 +65,7 @@ The preview command serves the production build and usage API together on port 5
 
 ## Opponent scouting
 
-Open **Team matchup** to compare your entire team with the opposing roster. Add species using autocomplete and Enter, or paste names separated by commas, newlines, slashes, or semicolons. A full Showdown export works too. Common moves, abilities, and items load automatically from MunchStats, with up to three parallel lookups. **Load common movesets for all** refreshes the whole roster in one action.
+Open **Live matchup** to enter the opposing roster. Add species using autocomplete and Enter, or paste names separated by commas, newlines, slashes, or semicolons. A full Showdown export works too. Common moves, abilities, items, and stat spreads load from MunchStats, with up to three parallel lookups. **Load common movesets for all** refreshes the whole roster in one action. **Team matchup** retains the two full-team coverage grids, with a link back to Live matchup for opponent entry.
 
 Two grids show every team member against every entered opponent at once:
 
@@ -82,7 +82,7 @@ Defensive fits compare all entered opponents' damaging moves against eligible te
 
 ## Team strategy and bring-four suggestions
 
-**Team matchup** also includes **Their game plan** and **Suggested leads & backline**. Both update automatically as you add opponents, load usage, edit known sets, or change your team. The coverage grids remain below these sections.
+**Live matchup** includes **Their game plan** and **Suggested leads & backline** below the battle companion. Both update automatically as you add opponents, load usage, edit known sets, or change your team. The separate **Team matchup** tab contains the coverage grids.
 
 - Strategy cards identify possible Trick Room, Tailwind, weather, Psychic Terrain, setup, Dondozo/Commander, and fast-pressure modes. Individual opponent cards show speed control, redirection, Fake Out, priority, spread attacks, disruption, screens, sustain, pivots, stat-drop punishment, and other support roles. Expand a card to see its evidence.
 - Evidence distinguishes entered fields, estimated fields, common move alternatives, and base-stat profiles. A supported move with at least 10% inclusion can flag an alternative role outside an estimated four-move set, without adding a fifth move to the coverage calculations. Supplied move lists suppress these alternatives. Familiar species names alone do not establish a setter or moveset; the Dondozo/Tatsugiri pairing is explicitly conditional on Commander.
@@ -93,13 +93,25 @@ These are deterministic, explainable heuristics, **not win probabilities or a ba
 
 The design follows the team-preview principles in [Aaron Zheng's VGC Guide](https://www.vgcguide.com/team-preview): identify possible opposing combinations, select a coherent group of four, and give the lead and backline a purpose. Mechanics and species profiles use the pinned upstream data; usage comes from the selected MunchStats format and rating.
 
+## Live battle companion
+
+In **Live matchup**, enter the opposing preview team, then drag your members and revealed opponents into two active slots and two bench slots. **Use suggested four** places the preview planner's lead and backline choices. Unrevealed opponents stay in reserve and do not enter the active damage calculations. Dragging between occupied active slots swaps them; dragging a bench member onto an active slot exchanges them. Dropping an active member onto a full bench swaps with the backline card under the pointer (or the first bench member when using the position menu). Every card also has a **Move to** menu for keyboard and mobile use. The board survives changing tabs during the session.
+
+The companion calculates both sides' listed damaging moves with the vendored damage engine. It preserves imported **level, nature, EVs, and IVs**, including zero IVs. `SPs:`/`SP:` imports and Champions usage spreads use Champions investment rules; other usage formats use EVs. Entered fields take precedence over a common spread. Missing spread data uses a labeled zero-EV, neutral-nature, level-50, 31-IV baseline, with any entered fields retained. Unknown abilities remain unknown. A card's **Stats** button allows live overrides of investment, IVs, nature, level, and Tera type without changing the saved import.
+
+Update HP, status, stat stages, Tera, move locks, trapping, consumed items, and conditional ability state from the game. For an already consumed Booster Energy whose boost remains active, mark the item consumed and the conditional ability active; switching out clears the retained activation. Record weather, terrain, Trick Room/Tailwind turns, Reflect, Light Screen, Wide Guard, and active redirection in **Current field**. **Apply active weather / terrain setters** fills unambiguous setter effects; competing setters require the actual observed result. **Apply Intimidate once** applies a recorded entry to the current opposing active slots, including supported immunities and stat-drop punishment. Entry effects are explicit to avoid replaying Intimidate on every recalculation. **Next turn** decrements the recorded speed-control counters and clears entry-turn, protection, Wide Guard, and redirection flags. It does not apply damage or replay a turn.
+
+**Suggested actions** ranks complete pairs of actions for the active members, including attacks, protection, supported speed control/disruption, eligible sleep and redirection moves, Haze against recorded boosts, and switches into eligible bench members. It accounts for effective Speed and move priority, incoming damage pressure, move accuracy, friendly fire, priority protection, known trapping, and selected field effects. **Active matchup calculations** shows the underlying HP and percentage ranges for both sides. Percentages use maximum HP; threshold notes compare current HP. Spread reduction uses the actual number of active targets while retaining doubles screen rules.
+
+Action ranking is a heuristic rather than an exhaustive battle solver. It does not predict the opponent's chosen action, simulate an entire turn, or calculate a joint KO probability. Damage ranges assume a move connects; uncertain sets, entry effects, item consumption, consecutive Protect, conditional moves, unmodeled volatiles, critical hits, and later effects can change the outcome. Manual state updates are necessary. Live board state and overrides last for the open session; the imported own team remains saved in browser storage.
+
 ## Matchup assumptions
 
 - Coverage uses the imported moves, not every move a species could learn. Status and fixed-damage moves do not count as super-effective coverage.
 - Named species coverage uses natural typing without unknown defensive abilities or items. Enter an opposing set to include known ability and item effects.
 - Defensive summaries include supported ability immunities and damage modifiers, and assume held items such as Air Balloon are intact. Opposing ability bypasses and field effects may change the result.
 - A Tera preview changes one team member at a time. Stellar coverage assumes the target is not Terastallized unless specifically modeled; the scouting screen currently treats opposing sets as not Terastallized.
-- Data is the pinned upstream snapshot, primarily maintained for Champions/National Dex. The analyzer does not validate move learnability or regulation legality. EVs/IVs remain in the saved paste but are not used for typing calculations. Unhandled move-specific or conditional ability mechanics may require the detailed calculator.
+- Data is the pinned upstream snapshot, primarily maintained for Champions/National Dex. The analyzer does not validate move learnability or regulation legality. EVs/IVs feed live damage calculations and have no effect on the separate typing grids. Unhandled move-specific or conditional ability mechanics may require the detailed calculator.
 
 ## Upstream and attribution
 

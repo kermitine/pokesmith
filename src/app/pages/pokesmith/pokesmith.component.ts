@@ -6,6 +6,7 @@ import { applyCommonSet, editOpponentSet, restoreKnownSet } from "../../../domai
 import { MatchupCell, teamMatchups } from "../../../domain/pokesmith/team-matchup"
 import { analyzeTeamStrategy, evidenceLabel } from "../../../domain/pokesmith/team-strategy"
 import { recommendBring } from "../../../domain/pokesmith/bring-plan"
+import { LiveBattleComponent } from "./live-battle.component"
 import {
   ALL_SPECIES,
   ALL_TYPES,
@@ -34,7 +35,7 @@ interface UsageFormat {
 
 @Component({
   selector: "app-pokesmith",
-  imports: [FormsModule, RouterLink],
+  imports: [FormsModule, RouterLink, LiveBattleComponent],
   templateUrl: "./pokesmith.component.html"
 })
 export class PokesmithComponent {
@@ -55,7 +56,7 @@ export class PokesmithComponent {
   team = signal<TeamSet[]>([])
   enemies = signal<TeamSet[]>([])
   selected = signal(0)
-  tab = signal<"overview" | "coverage" | "opponents">("overview")
+  tab = signal<"overview" | "coverage" | "opponents" | "live">("overview")
   error = signal("")
   enemyError = signal("")
   notice = signal("")
@@ -207,9 +208,9 @@ export class PokesmithComponent {
   cellDescription(cell: MatchupCell): string {
     return cell.state === "unknown" ? "Moves unknown" : cell.state === "no-damage" ? "No ordinary damaging moves" : cell.moves.map(move => `${move.name}: ${multiplierLabel(move.multiplier)}`).join("; ")
   }
-  showTab(tab: "overview" | "coverage" | "opponents"): void {
+  showTab(tab: "overview" | "coverage" | "opponents" | "live"): void {
     this.tab.set(tab)
-    if (tab === "opponents") void this.loadMeta()
+    if (tab === "opponents" || tab === "live") void this.loadMeta()
   }
 
   async importEnemies(): Promise<void> {

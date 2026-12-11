@@ -12,5 +12,9 @@ export default defineConfig({
       "@pokemon-repository": fromRoot("./src/domain/multicalc/pokemon-repository")
     }
   },
-  test: { globals: true, environment: "node", include: ["src/domain/pokesmith/**/*.spec.ts", "src/domain/multicalc/type-calc/type-chart.spec.ts", "src/app/store/user-data/showdown-text-parser.spec.ts", "scripts/usage-server.spec.mjs"] }
+  test: {
+    globals: true,
+    environment: "node",
+    include: ["src/domain/pokesmith/**/*.spec.ts", "src/domain/calc/**/*.spec.ts", "src/domain/multicalc/type-calc/type-chart.spec.ts", "src/app/store/user-data/showdown-text-parser.spec.ts", "scripts/usage-server.spec.mjs"]
+  }
 })

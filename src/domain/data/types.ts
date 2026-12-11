@@ -214,6 +214,7 @@ export interface StateMove {
 
 export interface StateField {
   gameType: GameType
+  spreadTargets?: number
   weather?: Weather
   terrain?: Terrain
   isMagicRoom?: boolean

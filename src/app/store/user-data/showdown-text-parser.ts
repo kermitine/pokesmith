@@ -7,6 +7,9 @@ export type ShowdownSet = {
   nature?: string
   teraType?: string
   evs?: Partial<Stats>
+  ivs?: Partial<Stats>
+  sps?: Partial<Stats>
+  level?: number
   moves: string[]
 }
 
@@ -98,6 +101,9 @@ function parseDetailLine(line: string, set: ShowdownSet) {
   if (key === "ability" || key === "trait") set.ability = value
   if (key === "tera type") set.teraType = value
   if (key === "evs") set.evs = parseEvs(value)
+  if (key === "ivs") set.ivs = parseEvs(value)
+  if (key === "sps" || key === "sp") set.sps = parseEvs(value)
+  if (key === "level") set.level = Number(value)
 }
 
 function parseEvs(value: string): Partial<Stats> {

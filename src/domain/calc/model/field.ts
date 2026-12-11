@@ -46,6 +46,7 @@ export class Side {
 
 export class Field {
   gameType: GameType
+  spreadTargets?: number
   weather?: Weather
   terrain?: Terrain
   isMagicRoom: boolean
@@ -64,6 +65,7 @@ export class Field {
 
   constructor(field: Partial<StateField> = {}) {
     this.gameType = field.gameType || "Singles"
+    this.spreadTargets = field.spreadTargets
     this.terrain = field.terrain
     this.weather = field.weather
     this.isMagicRoom = !!field.isMagicRoom

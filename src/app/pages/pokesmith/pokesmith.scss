@@ -1,3 +1,5 @@
+@use "./live-battle";
+
 body:has(.smith-app) {
   background: #100e19;
   color-scheme: dark;

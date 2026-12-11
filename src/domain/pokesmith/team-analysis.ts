@@ -5,6 +5,16 @@ import { getItemData } from "@data/item-data"
 import { PokemonType, PokemonTypes } from "@multicalc/types"
 import { AbilityName, TypeChart } from "@multicalc/type-calc/type-chart"
 import { parseShowdownText } from "@store/user-data/showdown-text-parser"
+import { getNatureData } from "@data/nature-data"
+import { StatsTable } from "@data/types"
+
+export interface SetStats {
+  level?: number
+  nature?: string
+  evs?: Partial<StatsTable>
+  ivs?: Partial<StatsTable>
+  sps?: Partial<StatsTable>
+}
 
 export interface TeamSet {
   species: string
@@ -17,6 +27,7 @@ export interface TeamSet {
   notes: string[]
   estimated?: boolean
   knownSet?: { ability: string; item: string; moves: string[] }
+  stats?: SetStats
 }
 
 export interface Matchup {
@@ -45,6 +56,7 @@ export interface UsageSummary {
   month: string
   format: string
   rating: string
+  spreads?: { nature: string; investment: StatsTable; system: "ev" | "sp"; percent: number }[]
 }
 
 const chart = new TypeChart()
@@ -93,10 +105,22 @@ export function parseTeam(text: string): TeamSet[] {
       if (!move) throw new Error(`Unknown move for ${species}: ${name}.`)
       return move.name
     })
+    if (set.level !== undefined && (!Number.isInteger(set.level) || set.level < 1 || set.level > 100)) throw new Error(`Invalid level for ${species}. Use 1–100.`)
+    const nature = set.nature ? getNatureData(set.nature)?.name : undefined
+    if (set.nature && !nature) throw new Error(`Unknown nature for ${species}: ${set.nature}.`)
+    for (const [name, values, max, total] of [
+      ["EV", set.evs, 252, 510],
+      ["IV", set.ivs, 31, 186],
+      ["SP", set.sps, 32, 66]
+    ] as const) {
+      if (values && (Object.values(values).some(value => !Number.isInteger(value) || value < 0 || value > max) || Object.values(values).reduce((sum, value) => sum + value, 0) > total)) throw new Error(`Invalid ${name} investment for ${species}.`)
+    }
+    if (set.evs && set.sps) throw new Error(`Use EVs or SPs for ${species}, rather than both.`)
+    const stats: SetStats = { level: set.level, nature, evs: set.evs, ivs: set.ivs, sps: set.sps }
     const notes: string[] = []
     if (!ability) notes.push("No ability supplied; defensive ability effects are unknown.")
     if (!moves.length) notes.push("No moves supplied; offensive coverage is unknown.")
-    return { species, types: data.types as PokemonType[], ability: ability ?? "", item: item ?? "", teraType, moves, original: text, notes }
+    return { species, types: data.types as PokemonType[], ability: ability ?? "", item: item ?? "", teraType, moves, original: text, notes, stats }
   })
 }
 
@@ -247,7 +271,19 @@ export function normalizeUsage(payload: unknown): UsageSummary {
           return Number.isFinite(percent) && percent >= 0 && percent <= 100 ? [{ name: row[0], percent }] : []
         })
       : []
-  return { moves: choices(data["moves_list"]), abilities: choices(data["abilities_list"]), items: choices(data["items_list"]), month: String(data["month"] ?? ""), format: String(data["format"] ?? ""), rating: String(data["rating"] ?? "") }
+  const format = String(data["format"] ?? "")
+  const system: "sp" | "ev" = format.includes("champions") ? "sp" : "ev"
+  const spreads = choices(data["spreads_list"])
+    .flatMap(choice => {
+      const [natureName, numbers] = choice.name.split(":")
+      const nature = getNatureData(natureName)?.name
+      const values = numbers?.split("/").map(Number) ?? []
+      if (!nature || values.length !== 6 || values.some(value => !Number.isInteger(value) || value < 0 || value > (system === "sp" ? 32 : 252)) || values.reduce((sum, value) => sum + value, 0) > (system === "sp" ? 66 : 510)) return []
+      const [hp, atk, def, spa, spd, spe] = values
+      return [{ nature, investment: { hp, atk, def, spa, spd, spe }, system, percent: choice.percent }]
+    })
+    .sort((a, b) => b.percent - a.percent)
+  return { moves: choices(data["moves_list"]), abilities: choices(data["abilities_list"]), items: choices(data["items_list"]), month: String(data["month"] ?? ""), format, rating: String(data["rating"] ?? ""), spreads }
 }
 
 export function defensiveFits(team: TeamSet[], opponents: TeamSet[], options: AnalysisOptions = {}): { set: TeamSet; worst: number; checks: { species: string; move: string; multiplier: number }[]; unknown: boolean }[] {
