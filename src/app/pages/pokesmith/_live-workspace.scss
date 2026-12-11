@@ -1,6 +1,8 @@
+html:has(.smith-app.live-mode),
 body:has(.smith-app.live-mode) {
   overflow: hidden;
   overscroll-behavior: none;
+  overflow-anchor: none;
 }
 
 .smith-app {

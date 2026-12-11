@@ -151,6 +151,69 @@
               }
             </section>
           }
+          @case ("order") {
+            <section class="panel live-order" aria-labelledby="turn-order-title">
+              <div class="live-heading">
+                <div>
+                  <p class="eyebrow">WHO MOVES FIRST?</p>
+                  <h2 id="turn-order-title">Estimated turn order</h2>
+                  <p>Choose moves to include their priority.</p>
+                </div>
+              </div>
+              <div class="order-field" aria-label="Speed control">
+                <button [attr.aria-pressed]="field().room > 0" (click)="updateField('room', field().room ? 0 : 5)">
+                  Trick Room <span>{{ field().room ? field().room + " turns" : "off" }}</span>
+                </button>
+                <button [attr.aria-pressed]="field().ownTailwind > 0" (click)="updateField('ownTailwind', field().ownTailwind ? 0 : 4)">
+                  Your Tailwind <span>{{ field().ownTailwind ? field().ownTailwind + " turns" : "off" }}</span>
+                </button>
+                <button [attr.aria-pressed]="field().enemyTailwind > 0" (click)="updateField('enemyTailwind', field().enemyTailwind ? 0 : 4)">
+                  Their Tailwind <span>{{ field().enemyTailwind ? field().enemyTailwind + " turns" : "off" }}</span>
+                </button>
+              </div>
+              <p class="order-rule">Higher priority first; {{ field().room ? "Trick Room puts slower Speed first." : "faster Speed first." }} Speed ties break randomly.</p>
+              <ol class="turn-order-list" aria-label="Projected action order">
+                @for (entry of turnOrder(); track entry.key) {
+                  <li [class.order-own]="entry.side === 'own'" [attr.data-side]="entry.side" [attr.data-species]="entry.species">
+                    <span class="order-rank" [attr.aria-label]="'Position ' + entry.rank + (entry.tied ? ', Speed tie' : '')">{{ entry.rank }}{{ entry.tied ? "=" : "" }}</span>
+                    <div class="order-entry">
+                      <div class="order-name">
+                        <div>
+                          <small>{{ sideTitle(entry.side) }}{{ entry.estimated ? " · estimated" : "" }}</small
+                          ><strong>{{ entry.displayName }}</strong>
+                        </div>
+                        <b class="order-speed">{{ entry.speed }}<small>Speed</small></b>
+                      </div>
+                      <label class="order-move"
+                        ><span>Priority {{ entry.priority > 0 ? "+" + entry.priority : entry.priority }}{{ entry.tied ? " · Speed tie" : "" }}</span
+                        ><select [attr.aria-label]="sideTitle(entry.side) + ' ' + entry.species + ' order move'" [ngModel]="entry.move" (ngModelChange)="chooseOrderMove(entry.key, $event)">
+                          <option value="">Speed only (priority 0)</option>
+                          @for (move of entry.moves; track move) {
+                            <option>{{ move }}</option>
+                          }
+                        </select></label
+                      >
+                      <details class="order-details">
+                        <summary>Stats & assumptions{{ entry.notes.length ? " · " + entry.notes.length + " notes" : "" }}</summary>
+                        <p>{{ entry.source }} · unmodified Speed {{ entry.baseSpeed }}</p>
+                        <p>{{ entry.factors.join(" · ") || "No recorded Speed modifiers" }}</p>
+                        @for (note of entry.notes; track $index) {
+                          <p>{{ note }}</p>
+                        }
+                      </details>
+                    </div>
+                  </li>
+                } @empty {
+                  <li class="live-empty">Place Pokémon in the active slots to estimate turn order. Fainted members are excluded.</li>
+                }
+              </ol>
+              <p class="live-hint">
+                Move choices are a scenario, not a prediction. This uses the current field; Tailwind, Trick Room, or Speed changes caused by pending moves are not simulated. Update the field after they happen. Switches, ability suppression, and other
+                action-reordering effects can change the sequence. Priority does not guarantee a move succeeds.
+              </p>
+              <button class="text-button" (click)="orderMoves.set({})">Clear move choices</button>
+            </section>
+          }
           @case ("damage") {
             <section class="panel live-damage" aria-labelledby="live-damage-title">
               <div class="live-heading">

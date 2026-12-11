@@ -1,0 +1,131 @@
+.smith-app .live-shell {
+  .live-order .live-heading p:last-child {
+    margin: 0;
+    font-size: 12px;
+  }
+  .order-field {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 10px;
+    button {
+      border: 1px solid #614275;
+      border-radius: 7px;
+      background: #2b1e39;
+      color: #dbc6eb;
+      font-size: 11px;
+      padding: 6px 4px;
+      span {
+        display: block;
+        margin-top: 2px;
+        color: #bda4cd;
+      }
+      &[aria-pressed="true"] {
+        background: #653d84;
+        border-color: #b386d3;
+        color: #fff;
+      }
+      &[aria-pressed="true"] span {
+        color: #f0daff;
+      }
+    }
+  }
+  .order-rule {
+    font-size: 11px;
+    line-height: 1.5;
+    color: #cbb2db;
+    margin: 8px 0;
+  }
+  .turn-order-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 7px;
+  }
+  .turn-order-list > li {
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+    background: #2b1d32;
+    border: 1px solid #6b435c;
+    border-radius: 9px;
+    &.order-own {
+      background: #221e35;
+      border-color: #5b4b83;
+    }
+  }
+  .order-rank {
+    color: #d7afea;
+    font-size: 17px;
+    font-weight: 700;
+    min-width: 21px;
+    padding-top: 8px;
+    font-variant-numeric: tabular-nums;
+  }
+  .order-entry {
+    flex: 1;
+  }
+  .order-name {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .order-name strong {
+    display: block;
+    font-size: 13px;
+    line-height: 1.25;
+    margin: 2px 0 0;
+  }
+  .order-name small {
+    display: block;
+    font-size: 10px;
+    line-height: 1.2;
+    color: #bea5ce;
+    font-weight: 400;
+  }
+  .order-speed {
+    color: #dbc3f7;
+    font-size: 20px;
+    line-height: 1.1;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  .order-move {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 5px;
+    color: #cbb5da;
+    font-size: 11px;
+  }
+  .order-move > span {
+    flex: 0 0 72px;
+    line-height: 1.3;
+  }
+  .order-move select {
+    flex: 1;
+    width: 0;
+    font-size: 12px;
+    padding: 5px;
+    background: #18121f;
+    border: 1px solid #5d426e;
+    border-radius: 5px;
+    color: #e7d8f2;
+  }
+  .order-details {
+    margin-top: 3px;
+    color: #bfa7cf;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+  .order-details summary {
+    cursor: pointer;
+  }
+  .order-details p {
+    font-size: 11px;
+    line-height: 1.6;
+    margin: 5px 0;
+  }
+}

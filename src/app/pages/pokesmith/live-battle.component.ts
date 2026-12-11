@@ -9,6 +9,7 @@ import { checkIntimidate } from "@calc/engine/pre-damage-effects"
 import { BringPlan } from "../../../domain/pokesmith/bring-plan"
 import { ALL_TYPES, SetStats, TeamSet, UsageSummary } from "../../../domain/pokesmith/team-analysis"
 import { currentMegaForm, megaAssumption, megaCalculationSet, megaOptions, megaWeather, selectedMegaForm, setMegaForm } from "../../../domain/pokesmith/mega-evolution"
+import { estimateTurnOrder } from "../../../domain/pokesmith/turn-order"
 import {
   activeNames,
   analyzeLiveBattle,
@@ -38,12 +39,13 @@ export class LiveBattleComponent {
   setsTemplate = input.required<TemplateRef<unknown>>()
   previewTemplate = input.required<TemplateRef<unknown>>()
   closed = output<void>()
-  pane = signal<"actions" | "damage" | "field" | "opponents" | "preview">("actions")
+  pane = signal<"actions" | "order" | "damage" | "field" | "opponents" | "preview">("actions")
   mobileView = signal<"board" | "inspector">("board")
   detail = signal<{ side: BattleSide; name: string } | null>(null)
   @ViewChild("backButton") private backButton?: ElementRef<HTMLButtonElement>
   readonly panes = [
     { id: "actions" as const, label: "Advice" },
+    { id: "order" as const, label: "Order" },
     { id: "damage" as const, label: "Damage" },
     { id: "field" as const, label: "Field" },
     { id: "opponents" as const, label: "Teams" },
@@ -58,6 +60,7 @@ export class LiveBattleComponent {
   message = signal("")
   editor = signal<{ side: BattleSide; name: string } | null>(null)
   direction = signal<BattleSide>("own")
+  orderMoves = signal<Record<string, string>>({})
   readonly sides = [
     { id: "enemy" as const, title: "Opponent", reserve: "Unrevealed / not brought" },
     { id: "own" as const, title: "Your side", reserve: "Not brought" }
@@ -104,6 +107,7 @@ export class LiveBattleComponent {
   context = computed<LiveContext>(() => ({ team: this.team(), enemies: this.enemies(), usage: this.usage(), own: this.own(), enemy: this.enemy(), ownState: this.ownState(), enemyState: this.enemyState(), field: this.field() }))
   advice = computed(() => analyzeLiveBattle(this.context()))
   damageRows = computed(() => (this.direction() === "own" ? this.advice().outgoing : this.advice().incoming))
+  turnOrder = computed(() => estimateTurnOrder(this.context(), this.orderMoves()))
 
   constructor() {
     effect(() => {
@@ -142,7 +146,10 @@ export class LiveBattleComponent {
   sideTitle(side: BattleSide): string {
     return side === "own" ? "Your side" : "Opponent"
   }
-  showPane(pane: "actions" | "damage" | "field" | "opponents" | "preview"): void {
+  chooseOrderMove(key: string, move: string): void {
+    this.orderMoves.update(choices => ({ ...choices, [key]: move }))
+  }
+  showPane(pane: "actions" | "order" | "damage" | "field" | "opponents" | "preview"): void {
     this.pane.set(pane)
     this.mobileView.set("inspector")
   }
@@ -284,6 +291,7 @@ export class LiveBattleComponent {
     this.message.set("Suggested four placed. Drag to adjust before or during the battle.")
   }
   reset(): void {
+    this.orderMoves.set({})
     this.detail.set(null)
     this.megaWeatherOwner = undefined
     this.own.set(emptyLayout(this.team()))
@@ -296,6 +304,7 @@ export class LiveBattleComponent {
     this.message.set("Battle reset. Team imports and common sets are retained.")
   }
   nextTurn(): void {
+    this.orderMoves.set({})
     for (const side of ["own", "enemy"] as const) for (const name of this.layout(side).active) if (name) this.setState(side, name, { fresh: false, protected: false })
     this.field.update(field => ({
       ...field,

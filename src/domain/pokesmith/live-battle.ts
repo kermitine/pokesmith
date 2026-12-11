@@ -201,6 +201,89 @@ export function livePokemon(context: LiveContext, side: BattleSide, species: str
   return pokemon
 }
 
+/** The same current weather, terrain and Tailwind used by damage and turn order. */
+export function liveSpeedField(context: LiveContext, side: BattleSide): Field {
+  const weatherSuppressed = (["own", "enemy"] as const).some(team => activeNames(context, team).some(name => ["Cloud Nine", "Air Lock"].includes(setFor(context, team, name).ability)))
+  return new Field({
+    gameType: "Doubles",
+    weather: weatherSuppressed ? undefined : context.field.weather || undefined,
+    terrain: context.field.terrain || undefined,
+    attackerSide: { isTailwind: context.field[side === "own" ? "ownTailwind" : "enemyTailwind"] > 0 },
+    defenderSide: { isTailwind: context.field[side === "own" ? "enemyTailwind" : "ownTailwind"] > 0 }
+  })
+}
+
+// Heal-flag moves in Pokémon Showdown's data/moves.ts. The bundled damage data
+// retains drain but not the heal flag, so status healing needs this small lookup.
+const TRIAGE_MOVES = new Set([
+  "Absorb",
+  "Bitter Blade",
+  "Bouncy Bubble",
+  "Draining Kiss",
+  "Drain Punch",
+  "Dream Eater",
+  "Floral Healing",
+  "Giga Drain",
+  "Healing Wish",
+  "Heal Order",
+  "Heal Pulse",
+  "Horn Leech",
+  "Jungle Healing",
+  "Leech Life",
+  "Life Dew",
+  "Lunar Blessing",
+  "Lunar Dance",
+  "Matcha Gotcha",
+  "Mega Drain",
+  "Milk Drink",
+  "Moonlight",
+  "Morning Sun",
+  "Oblivion Wing",
+  "Parabolic Charge",
+  "Purify",
+  "Recover",
+  "Rest",
+  "Revival Blessing",
+  "Roost",
+  "Shore Up",
+  "Slack Off",
+  "Soft-Boiled",
+  "Strength Sap",
+  "Swallow",
+  "Synthesis",
+  "Wish"
+])
+
+// The bundled damage dataset omits negative priorities. Values match Showdown's
+// data/moves.ts; in particular, selecting Trick Room must not act at priority 0.
+const NEGATIVE_PRIORITY: Record<string, number> = {
+  "Trick Room": -7,
+  "Circle Throw": -6,
+  "Dragon Tail": -6,
+  Roar: -6,
+  Teleport: -6,
+  Whirlwind: -6,
+  Counter: -5,
+  "Mirror Coat": -5,
+  Avalanche: -4,
+  Revenge: -4,
+  "Beak Blast": -3,
+  "Focus Punch": -3,
+  "Shell Trap": -3,
+  "Vital Throw": -1
+}
+
+export function liveMovePriority(pokemon: Pokemon, moveName: string, field: Field): number {
+  const move = getMoveData(moveName)
+  if (!move) return 0
+  let priority = NEGATIVE_PRIORITY[moveName] ?? move.priority ?? 0
+  if (moveName === "Grassy Glide") priority = field.terrain === "Grassy" && isGrounded(pokemon, field) ? 1 : 0
+  if (pokemon.hasAbility("Prankster") && (move.category ?? "Status") === "Status") priority++
+  if (pokemon.hasAbility("Gale Wings") && move.type === "Flying" && pokemon.currentHp() === pokemon.maxHp()) priority++
+  if (pokemon.hasAbility("Triage") && TRIAGE_MOVES.has(moveName)) priority += 3
+  return priority
+}
+
 function fieldFor(context: LiveContext, side: BattleSide, attackerName: string, targetName: string, moveName: string): Field {
   const other = opposite(side)
   const field = context.field
@@ -217,7 +300,7 @@ function fieldFor(context: LiveContext, side: BattleSide, attackerName: string, 
   return new Field({
     gameType: "Doubles",
     spreadTargets: targets,
-    weather: ability("Cloud Nine") || ability("Air Lock") ? undefined : field.weather || undefined,
+    weather: liveSpeedField(context, side).weather,
     terrain: field.terrain || undefined,
     isFairyAura: ability("Fairy Aura"),
     isDarkAura: ability("Dark Aura"),
@@ -266,7 +349,7 @@ export function calculateLiveDamage(context: LiveContext, side: BattleSide, atta
     targetHp: target.currentHp(),
     speed: getFinalSpeed(attacker, field, field.attackerSide),
     targetSpeed: getFinalSpeed(target, field, field.defenderSide),
-    priority: move.priority,
+    priority: liveMovePriority(attacker, moveName, field),
     accuracy: typeof data.accuracy === "number" ? data.accuracy : 100,
     note: ""
   }
@@ -274,7 +357,7 @@ export function calculateLiveDamage(context: LiveContext, side: BattleSide, atta
   if (["slp", "frz"].includes(state.status)) return { ...row, note: "Cannot act without waking or thawing" }
   if (state.lockedMove && state.lockedMove !== moveName) return { ...row, note: "Locked into another move" }
   if (moveName === "Fake Out" && !state.fresh) return { ...row, note: "Fake Out fails after the entry turn" }
-  if (move.priority > 0 && !["Mold Breaker", "Teravolt", "Turboblaze"].includes(attacker.ability ?? "") && activeNames(context, other).some(name => ["Armor Tail", "Queenly Majesty", "Dazzling"].includes(setFor(context, other, name).ability)))
+  if (row.priority > 0 && !["Mold Breaker", "Teravolt", "Turboblaze"].includes(attacker.ability ?? "") && activeNames(context, other).some(name => ["Armor Tail", "Queenly Majesty", "Dazzling"].includes(setFor(context, other, name).ability)))
     return { ...row, note: "Blocked by opposing priority protection" }
   if (context.field[other === "own" ? "ownWideGuard" : "enemyWideGuard"] && ["allAdjacent", "allAdjacentFoes"].includes(move.target)) return { ...row, note: "Blocked by Wide Guard" }
   const redirect = context.field[other === "own" ? "ownRedirect" : "enemyRedirect"]
