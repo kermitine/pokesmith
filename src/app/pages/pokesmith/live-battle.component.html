@@ -67,8 +67,8 @@
                               }}{{ state(side.id, name).tera ? " · Tera" : "" }}</small
                             >
                           </div>
-                          <button class="card-edit" (pointerdown)="$event.stopPropagation()" (click)="edit(side.id, name)" [attr.aria-label]="'Edit live stats for ' + name">Stats</button
-                          ><button class="compact-state" (pointerdown)="$event.stopPropagation()" (click)="showDetails(side.id, name)" [attr.aria-label]="'Edit battle state for ' + side.title + ' ' + name">⋯</button>
+                          <button class="card-edit" (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()" (click)="edit(side.id, name)" [attr.aria-label]="'Edit live stats for ' + name">Stats</button
+                          ><button class="compact-state" (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()" (click)="showDetails(side.id, name)" [attr.aria-label]="'Edit battle state for ' + side.title + ' ' + name">⋯</button>
                         </div>
                         @if ((zone.id === "left" || zone.id === "right") && open()) {
                           <div class="battle-portrait" [class.mega-portrait]="isMega(side.id, name)">
@@ -89,6 +89,8 @@
                             max="100"
                             step="1"
                             (pointerdown)="$event.stopPropagation()"
+                            (mousedown)="$event.stopPropagation()"
+                            (touchstart)="$event.stopPropagation()"
                             [attr.aria-label]="side.title + ' ' + name + ' HP percent'"
                             [attr.aria-valuetext]="state(side.id, name).hp + ' percent HP'"
                             [style.--hp-value]="state(side.id, name).hp + '%'"
@@ -100,13 +102,13 @@
                         <div class="card-controls">
                           <label class="card-move-label"
                             ><span class="sr-only">Move to</span
-                            ><select (pointerdown)="$event.stopPropagation()" [attr.aria-label]="side.title + ' ' + name + ' position'" [ngModel]="zoneFor(side.id, name)" (ngModelChange)="move(side.id, name, $event)">
+                            ><select (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()" [attr.aria-label]="side.title + ' ' + name + ' position'" [ngModel]="zoneFor(side.id, name)" (ngModelChange)="move(side.id, name, $event)">
                               <option value="left">Active left</option>
                               <option value="right">Active right</option>
                               <option value="bench">Bench</option>
                               <option value="reserve">{{ side.reserve }}</option>
                             </select></label
-                          ><button class="card-state-button" (pointerdown)="$event.stopPropagation()" (click)="showDetails(side.id, name)" [attr.aria-label]="'Battle state for ' + side.title + ' ' + name">State</button>
+                          ><button class="card-state-button" (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()" (click)="showDetails(side.id, name)" [attr.aria-label]="'Battle state for ' + side.title + ' ' + name">State</button>
                         </div>
                       </article>
                     } @empty {
@@ -477,7 +479,7 @@
 <ng-template #megaControl let-side="side" let-name="name">
   @if (megaOptions(side, name).length) {
     <div class="mega-controls" [class.mega-selected]="isMega(side, name)">
-      <label class="mega-switch" (pointerdown)="$event.stopPropagation()"
+      <label class="mega-switch" (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()"
         ><input
           type="checkbox"
           role="switch"
@@ -487,7 +489,7 @@
           (change)="toggleMega(side, name, $any($event.target).checked)" /><span>Mega evolution</span><b>{{ isMega(side, name) ? "ON" : "OFF" }}</b></label
       >
       @if (megaOptions(side, name).length > 1) {
-        <select (pointerdown)="$event.stopPropagation()" [attr.aria-label]="sideTitle(side) + ' ' + name + ' Mega form'" [ngModel]="megaChoice(side, name)" (ngModelChange)="chooseMega(side, name, $event)">
+        <select (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()" [attr.aria-label]="sideTitle(side) + ' ' + name + ' Mega form'" [ngModel]="megaChoice(side, name)" (ngModelChange)="chooseMega(side, name, $event)">
           <option value="" disabled>Choose a Mega form</option>
           @for (option of megaOptions(side, name); track option.species) {
             <option [value]="option.species">{{ option.species }}</option>
