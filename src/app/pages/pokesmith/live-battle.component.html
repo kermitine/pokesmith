@@ -80,6 +80,21 @@
                             </div>
                           </div>
                         }
+                        @let defensiveTypes = defenseProfile(side.id, name);
+                        <div class="card-matchups" [attr.aria-label]="'Defensive type matchups for ' + displayName(side.id, name)">
+                          @for (entry of defensiveTypes; track entry.type) {
+                            <span
+                              class="card-matchup"
+                              [class.card-matchup-weak]="entry.multiplier > 1"
+                              [class.card-matchup-resist]="entry.multiplier > 0 && entry.multiplier < 1"
+                              [class.card-matchup-immune]="entry.multiplier === 0"
+                              [attr.title]="entry.multiplier === 0 ? 'Immune to ' + entry.type + ' moves' : 'Takes ' + entry.multiplier + 'x damage from ' + entry.type + ' moves'">
+                              <b>{{ entry.multiplier === 0 ? "Immune" : (entry.multiplier > 1 ? "Weak " : "Resist ") + entry.multiplier + "x" }}</b> {{ entry.type }}
+                            </span>
+                          } @empty {
+                            <span class="card-matchup-neutral">No non-neutral type matchups</span>
+                          }
+                        </div>
                         <label class="card-hp"
                           ><span
                             >HP <output>{{ state(side.id, name).hp }}%</output></span

@@ -478,13 +478,19 @@ export function analyzeLiveBattle(context: LiveContext): LiveAdvice {
       if (["Protect", "Detect", "Spiky Shield", "Burning Bulwark", "King's Shield", "Baneful Bunker", "Silk Trap"].some(legalMove) && !state.protected) {
         const bypass = enemy.some(name => setFor(context, "enemy", name).ability === "Unseen Fist")
         const protectMove = ["Protect", "Detect", "Spiky Shield", "Burning Bulwark", "King's Shield", "Baneful Bunker", "Silk Trap"].find(legalMove)!
+        const protectThreats = enemy
+          .map(attacker => incoming.filter(hit => hit.attacker === attacker && hit.target === actor && hit.max > 0).sort((a, b) => b.maxPercent - a.maxPercent)[0])
+          .filter((hit): hit is LiveDamage => !!hit)
+        const threatSummary = protectThreats.length
+          ? `Strongest listed attacks into ${actor}: ${protectThreats.map(hit => `${hit.attacker} ${hit.move} ${hit.minPercent.toFixed(1)}-${hit.maxPercent.toFixed(1)}%`).join("; ")}.`
+          : `No listed damaging move currently threatens ${actor}.`
         actions.push({
           actor,
           kind: "support",
           label: protectMove,
           target: "Self",
           score: Math.min(100, worst) * (bypass ? 0.15 : 0.5) + (context.field.room ? 12 : 0),
-          reason: `Scout or stall under up to ${worst.toFixed(1)}% summed maximum listed pressure. ${bypass ? "Unseen Fist can bypass Protect with contact attacks." : "Protect-breaking moves and consecutive-use failure still matter."}`
+          reason: `${threatSummary} ${protectMove} can block a listed attack if it targets ${actor}. These are possible attacks, not a prediction of their choices or targets. ${bypass ? "Unseen Fist can bypass protection with contact attacks." : "Protect-breaking moves and consecutive-use failure still matter."}`
         })
       }
       if (legalMove("Tailwind") && !context.field.ownTailwind)
@@ -554,14 +560,15 @@ export function analyzeLiveBattle(context: LiveContext): LiveAdvice {
               !["Stalwart", "Propeller Tail"].includes(setFor(context, "enemy", hit.attacker).ability) &&
               (redirect !== "Rage Powder" || (!livePokemon(context, "enemy", hit.attacker).hasType("Grass") && setFor(context, "enemy", hit.attacker).ability !== "Overcoat" && setFor(context, "enemy", hit.attacker).item !== "Safety Goggles"))
           )
-          if (eligible.some(hit => hit.max > 0))
+          const eligibleThreats = eligible.filter(hit => hit.max > 0)
+          if (eligibleThreats.length)
             actions.push({
               actor,
               kind: "support",
               label: redirect,
               target: "Self",
               score: Math.min(60, Math.max(...eligible.map(hit => hit.maxPercent)) * 0.45) + 15,
-              reason: `Redirect eligible single-target attacks away from ${ally}. This user takes the redirected hit; spread attacks, bypass abilities, move order, and powder immunities remain relevant.`
+              reason: `Possible attacks into ${ally}: ${eligibleThreats.map(hit => `${hit.attacker} ${hit.move} ${hit.minPercent.toFixed(1)}-${hit.maxPercent.toFixed(1)}%`).join("; ")}. ${redirect} may draw those single-target moves here; spread attacks, bypass abilities, move order, and powder immunities still matter.`
             })
         }
       if (legalMove("Taunt"))

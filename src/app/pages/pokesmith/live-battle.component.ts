@@ -8,7 +8,7 @@ import { NATURE_DETAILS, getNatureData } from "@data/nature-data"
 import { StatsTable } from "@data/types"
 import { checkIntimidate } from "@calc/engine/pre-damage-effects"
 import { BringPlan } from "../../../domain/pokesmith/bring-plan"
-import { ALL_TYPES, SetStats, TeamSet, UsageSummary } from "../../../domain/pokesmith/team-analysis"
+import { ALL_TYPES, defense, Matchup, SetStats, TeamSet, UsageSummary } from "../../../domain/pokesmith/team-analysis"
 import { currentMegaForm, megaAssumption, megaCalculationSet, megaOptions, megaWeather, selectedMegaForm, setMegaForm } from "../../../domain/pokesmith/mega-evolution"
 import { estimateTurnOrder } from "../../../domain/pokesmith/turn-order"
 import { BattleSpriteComponent } from "./battle-sprite.component"
@@ -215,6 +215,9 @@ export class LiveBattleComponent {
   }
   setFor(side: BattleSide, name: string): TeamSet {
     return megaCalculationSet(this.originalSet(side, name), this.state(side, name))
+  }
+  defenseProfile(side: BattleSide, name: string): Matchup[] {
+    return defense(this.setFor(side, name), { tera: this.state(side, name).tera }).filter(matchup => matchup.multiplier !== 1)
   }
   originalSet(side: BattleSide, name: string): TeamSet {
     return (side === "own" ? this.team() : this.enemies()).find(p => p.species === name)!
