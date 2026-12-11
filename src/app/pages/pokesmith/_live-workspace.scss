@@ -417,6 +417,26 @@ body:has(.smith-app.live-mode) {
     background: #6e438f;
     color: #f6eaff;
   }
+  .live-shell .live-notes {
+    display: grid;
+    flex-shrink: 0;
+    gap: 4px;
+    padding: 8px 15px;
+    border-bottom: 1px solid var(--line);
+  }
+  .live-shell .live-notes label {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .live-shell .live-notes textarea {
+    min-height: 0;
+    padding: 6px 8px;
+    resize: none;
+    font: inherit;
+    font-size: 16px;
+    line-height: 1.25;
+  }
   .live-shell .inspector-content {
     flex: 1;
     overflow: auto;

@@ -128,6 +128,10 @@
           <button [class.active]="pane() === view.id" [attr.aria-pressed]="pane() === view.id" (click)="showPane(view.id)">{{ view.label }}</button>
         }
       </nav>
+      <div class="live-notes">
+        <label for="live-battle-notes">Battle notes</label>
+        <textarea id="live-battle-notes" rows="2" [ngModel]="battleNotes()" (ngModelChange)="battleNotes.set($event)"></textarea>
+      </div>
       <div class="inspector-content">
         @switch (pane()) {
           @case ("actions") {

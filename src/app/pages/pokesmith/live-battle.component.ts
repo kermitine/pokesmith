@@ -64,6 +64,7 @@ export class LiveBattleComponent {
   enemyState = signal<Record<string, CombatState>>({})
   field = signal(defaultLiveField())
   turn = signal(1)
+  readonly battleNotes = signal("")
   message = signal("")
   editor = signal<{ side: BattleSide; name: string } | null>(null)
   direction = signal<BattleSide>("own")
@@ -389,6 +390,7 @@ export class LiveBattleComponent {
     this.enemyState.set({})
     this.field.set(defaultLiveField())
     this.turn.set(1)
+    this.battleNotes.set("")
     this.editor.set(null)
     this.message.set("Battle reset. Team imports and common sets are retained.")
   }
