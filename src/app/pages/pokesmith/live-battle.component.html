@@ -608,6 +608,9 @@
                   } @empty {
                     <span class="card-matchup-empty">None</span>
                   }
+                  @if (row.key === "weaknesses" && member.attackers.length) {
+                    <ng-container *ngTemplateOutlet="weaknessAttackers; context: { $implicit: member.attackers }" />
+                  }
                 </div>
               </td>
             }
@@ -636,9 +639,15 @@
     <span class="card-matchup-empty">{{ coverage.emptyLabel }}</span>
   }
 </ng-template>
+<ng-template #weaknessAttackers let-attackers>
+  <span class="battle-matchup-threats" title="Opponents with a super-effective move in their entered or estimated set">
+    <span class="sr-only">Super-effective attackers </span>({{ attackers.join(", ") }})
+  </span>
+</ng-template>
 <ng-template #matchups let-side="side" let-name="name">
-  @let defensiveTypes = defenseProfile(side, name);
-  @let coverage = coverageProfile(side, name);
+  @let profile = matchupProfile(side, name);
+  @let defensiveTypes = profile.defense;
+  @let coverage = profile.coverage;
   <div class="card-matchups" role="group" [attr.aria-label]="'Type matchups for ' + displayName(side, name)">
     <div class="card-defenses">
       @for (row of matchupRows; track row.key) {
@@ -655,6 +664,9 @@
                 </span>
               } @empty {
                 <span class="card-matchup-empty">None</span>
+              }
+              @if (row.key === "weaknesses" && profile.attackers.length) {
+                <ng-container *ngTemplateOutlet="weaknessAttackers; context: { $implicit: profile.attackers }" />
               }
             </div>
           </div>

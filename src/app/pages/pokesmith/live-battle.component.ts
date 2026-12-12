@@ -9,7 +9,7 @@ import { NATURE_DETAILS, getNatureData } from "@data/nature-data"
 import { StatsTable } from "@data/types"
 import { checkIntimidate } from "@calc/engine/pre-damage-effects"
 import { BringPlan } from "../../../domain/pokesmith/bring-plan"
-import { ALL_TYPES, defense, Matchup, moveMultiplier, SetStats, TeamSet, UsageSummary } from "../../../domain/pokesmith/team-analysis"
+import { ALL_TYPES, SetStats, TeamSet, UsageSummary } from "../../../domain/pokesmith/team-analysis"
 import { currentMegaForm, megaAssumption, megaCalculationSet, megaOptions, megaWeather, selectedMegaForm, setMegaForm } from "../../../domain/pokesmith/mega-evolution"
 import { estimateTurnOrder } from "../../../domain/pokesmith/turn-order"
 import { BattleSpriteComponent } from "./battle-sprite.component"
@@ -26,9 +26,9 @@ import {
   LiveContext,
   LiveDamage,
   LiveField,
+  liveMatchupProfile,
   liveMoves,
   livePokemon,
-  liveSpeedField,
   placePokemon,
   reconcileLayout,
   resolveLiveStats,
@@ -273,37 +273,11 @@ export class LiveBattleComponent {
     return [...this.cards(side, "left"), ...this.cards(side, "right")].map(name => ({
       name,
       displayName: this.displayName(side, name),
-      defense: this.defenseProfile(side, name),
-      coverage: this.coverageProfile(side, name)
+      ...this.matchupProfile(side, name)
     }))
   }
-  defenseProfile(side: BattleSide, name: string): { weaknesses: Matchup[]; resistances: Matchup[]; immunities: Matchup[] } {
-    const state = this.state(side, name)
-    const set = this.setFor(side, name)
-    const matchups = defense({ ...set, teraType: state.teraType || set.teraType }, { tera: !this.champions() && state.tera })
-    return {
-      weaknesses: matchups.filter(matchup => matchup.multiplier > 1),
-      resistances: matchups.filter(matchup => matchup.multiplier > 0 && matchup.multiplier < 1),
-      immunities: matchups.filter(matchup => matchup.multiplier === 0)
-    }
-  }
-  coverageProfile(side: BattleSide, name: string) {
-    const otherSide = side === "own" ? "enemy" : "own"
-    const roster = otherSide === "own" ? this.team() : this.enemies()
-    const set = this.setFor(side, name)
-    const state = this.state(side, name)
-    const attacker = { ...set, teraType: state.teraType || set.teraType }
-    const canTera = !this.champions()
-    const options = { tera: canTera && state.tera, weather: liveSpeedField(this.context(), side).weather }
-    const targets = new Set<string>()
-    for (const { species } of roster) {
-      const targetSet = this.setFor(otherSide, species)
-      const targetState = this.state(otherSide, species)
-      const target = { ...targetSet, teraType: targetState.teraType || targetSet.teraType }
-      if (attacker.moves.some(move => (moveMultiplier(attacker, move, target, options, canTera && targetState.tera) ?? 0) > 1)) targets.add(target.species)
-    }
-    const emptyLabel = !roster.length ? "No opposing team" : attacker.moves.length ? "None" : "Moves unknown"
-    return { targets: [...targets], emptyLabel, estimated: attacker.estimated }
+  matchupProfile(side: BattleSide, name: string) {
+    return liveMatchupProfile(this.context(), side, name)
   }
   typeBadge(type: string): string {
     return `type-${type.toLowerCase()}`

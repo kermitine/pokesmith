@@ -1,5 +1,5 @@
 import { calculate, Field, Move, Pokemon } from "@calc"
-import { analyzeLiveBattle, calculateLiveDamage, defaultCombatState, defaultLiveField, emptyLayout, LiveContext, livePokemon, placePokemon, reconcileLayout, resolveLiveStats } from "./live-battle"
+import { analyzeLiveBattle, calculateLiveDamage, defaultCombatState, defaultLiveField, emptyLayout, LiveContext, liveMatchupProfile, livePokemon, placePokemon, reconcileLayout, resolveLiveStats } from "./live-battle"
 import { normalizeUsage, parseOpponents, parseTeam } from "./team-analysis"
 import { applyCommonSet, editOpponentSet, restoreKnownSet } from "./opponent-scout"
 
@@ -17,6 +17,30 @@ function battle(own: string, enemy: string): LiveContext {
     usage: {}
   }
 }
+
+describe("live matchup weaknesses", () => {
+  it("lists opposing Pokémon with super-effective moves once, including the bench", () => {
+    const context = battle("Tyranitar\n- Earthquake", "Sneasler\n- Close Combat\n- Low Kick\n\nGarchomp\n- Protect\n\nPrimarina\n- Moonblast\n\nRillaboom")
+    expect(liveMatchupProfile(context, "own", "Tyranitar").attackers).toEqual(["Sneasler", "Primarina"])
+    expect(liveMatchupProfile(context, "enemy", "Sneasler").attackers).toEqual(["Tyranitar"])
+    expect(liveMatchupProfile(context, "own", "Tyranitar").coverage.targets).toEqual(["Sneasler"])
+
+    context.enemyState.Sneasler = { ...defaultCombatState(), hp: 0 }
+    expect(liveMatchupProfile(context, "own", "Tyranitar").attackers).toEqual(["Primarina"])
+  })
+
+  it("updates incoming attackers when a live item or Tera type changes the effective matchup", () => {
+    const context = battle("Heatran @ Air Balloon\nTera Type: Grass", "Garchomp\n- Earthquake")
+    expect(liveMatchupProfile(context, "own", "Heatran").attackers).toEqual([])
+
+    context.ownState.Heatran = { ...defaultCombatState(), itemGone: true }
+    expect(liveMatchupProfile(context, "own", "Heatran").attackers).toEqual(["Garchomp"])
+
+    context.ownState.Heatran.tera = true
+    expect(liveMatchupProfile(context, "own", "Heatran").attackers).toEqual([])
+  })
+})
+
 describe("live stats and engine integration", () => {
   it("preserves level, nature, zero IVs and EVs through imports and calculator clones", () => {
     const set = parseTeam("Torkoal\nLevel: 100\nIVs: 0 Atk / 0 Spe\nEVs: 252 HP / 252 SpA / 4 SpD\nQuiet Nature\n- Eruption")[0]

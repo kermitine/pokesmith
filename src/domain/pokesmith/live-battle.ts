@@ -7,7 +7,7 @@ import { getFinalSpeed, getQPBoostedStat, isGrounded } from "@calc/engine/stats"
 import { extractDamageSubArrays } from "@calc/model/result"
 import { getMoveData } from "@data/move-data"
 import { AbilityName, ItemName, NatureName, StatsTable, StatusName, Terrain, TypeName, Weather } from "@data/types"
-import { moveType, SetStats, TeamSet, UsageSummary } from "./team-analysis"
+import { defense, moveMultiplier, moveType, SetStats, TeamSet, UsageSummary } from "./team-analysis"
 import { currentMegaForm, megaAssumption, megaCalculationSet, MegaState } from "./mega-evolution"
 
 export type BattleSide = "own" | "enemy"
@@ -245,6 +245,42 @@ export function liveSpeedField(context: LiveContext, side: BattleSide): Field {
     attackerSide: { isTailwind: context.field[side === "own" ? "ownTailwind" : "enemyTailwind"] },
     defenderSide: { isTailwind: context.field[side === "own" ? "enemyTailwind" : "ownTailwind"] }
   })
+}
+
+function liveMatchupSet(context: LiveContext, side: BattleSide, species: string) {
+  const set = setFor(context, side, species)
+  const state = stateFor(context, side, species)
+  return { set: { ...set, teraType: state.teraType || set.teraType }, tera: !context.champions && state.tera, hp: state.hp }
+}
+
+export function liveMatchupProfile(context: LiveContext, side: BattleSide, species: string) {
+  const otherSide = opposite(side)
+  const roster = otherSide === "own" ? context.team : context.enemies
+  const member = liveMatchupSet(context, side, species)
+  const weather = liveSpeedField(context, side).weather
+  const canHit = (attacker: typeof member, target: typeof member) =>
+    attacker.set.moves.some(move => (moveMultiplier(attacker.set, move, target.set, { tera: attacker.tera, weather }, target.tera) ?? 0) > 1)
+  const targets = new Set<string>()
+  const attackers = new Set<string>()
+  for (const { species: opposingSpecies } of roster) {
+    const opponent = liveMatchupSet(context, otherSide, opposingSpecies)
+    if (canHit(member, opponent)) targets.add(opponent.set.species)
+    if (opponent.hp > 0 && canHit(opponent, member)) attackers.add(opponent.set.species)
+  }
+  const matchups = defense(member.set, { tera: member.tera })
+  return {
+    defense: {
+      weaknesses: matchups.filter(matchup => matchup.multiplier > 1),
+      resistances: matchups.filter(matchup => matchup.multiplier > 0 && matchup.multiplier < 1),
+      immunities: matchups.filter(matchup => matchup.multiplier === 0)
+    },
+    attackers: [...attackers],
+    coverage: {
+      targets: [...targets],
+      emptyLabel: !roster.length ? "No opposing team" : member.set.moves.length ? "None" : "Moves unknown",
+      estimated: member.set.estimated
+    }
+  }
 }
 
 // Heal-flag moves in Pokémon Showdown's data/moves.ts. The bundled damage data

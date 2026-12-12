@@ -438,6 +438,14 @@
         color: var(--muted);
       }
     }
+    .live-shell .battle-matchup-threats {
+      max-width: 100%;
+      min-width: 0;
+      color: #e3b8ad;
+      font-size: 11px;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
     .live-shell .live-state-editor .card-matchup-row {
       grid-template-columns: 84px minmax(0, 1fr);
       align-items: center;
