@@ -1,6 +1,7 @@
 @use "./live-battle";
 @use "./live-workspace";
 @use "./turn-order";
+@use "./mega-evolution";
 @use "./workbench-finish" as finish;
 
 body:has(.smith-app) {

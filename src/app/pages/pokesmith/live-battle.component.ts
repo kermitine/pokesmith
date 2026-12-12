@@ -37,6 +37,7 @@ import {
 } from "../../../domain/pokesmith/live-battle"
 
 type LiveDamageGroup = { side: BattleSide; attacker: string; move: string; spread: boolean; rows: LiveDamage[] }
+type MegaAnimation = { name: string; from: string; form: string }
 
 @Component({ selector: "app-live-battle", imports: [FormsModule, DragDropModule, CdkScrollable, NgTemplateOutlet, DecimalPipe, A11yModule, BattleSpriteComponent], templateUrl: "./live-battle.component.html" })
 export class LiveBattleComponent {
@@ -77,6 +78,8 @@ export class LiveBattleComponent {
   private reducedMotion = signal(false)
   private destroyRef = inject(DestroyRef)
   animations = computed(() => this.animationPreference() ?? !this.reducedMotion())
+  private megaAnimations = signal<Partial<Record<BattleSide, MegaAnimation>>>({})
+  readonly megaSparkAngles = [0, 45, 90, 135, 180, 225, 270, 315]
   readonly sides = [
     { id: "enemy" as const, title: "Opponent", reserve: "Unrevealed / not brought" },
     { id: "own" as const, title: "Your side", reserve: "Not brought" }
@@ -225,6 +228,16 @@ export class LiveBattleComponent {
       if (ownRedirect && !active.own.includes(ownRedirect)) this.updateField("ownRedirect", "")
       if (enemyRedirect && !active.enemy.includes(enemyRedirect)) this.updateField("enemyRedirect", "")
     })
+    effect(() => {
+      for (const { id: side } of this.sides) {
+        const animation = this.megaAnimations()[side]
+        if (!animation) continue
+        const { name, form } = animation
+        if (!this.open() || !this.animations() || !this.layout(side).active.includes(name) || this.state(side, name).hp === 0 || this.displayName(side, name) !== form) {
+          this.megaAnimations.update(current => ({ ...current, [side]: undefined }))
+        }
+      }
+    })
   }
   sideTitle(side: BattleSide): string {
     return side === "own" ? "Your side" : "Opponent"
@@ -307,6 +320,14 @@ export class LiveBattleComponent {
   isMega(side: BattleSide, name: string): boolean {
     return !!currentMegaForm(this.originalSet(side, name), this.state(side, name))
   }
+  megaAnimationFor(side: BattleSide, name: string): MegaAnimation | undefined {
+    const animation = this.megaAnimations()[side]
+    return animation?.name === name && this.animations() && this.displayName(side, name) === animation.form ? animation : undefined
+  }
+  finishMegaAnimation(side: BattleSide, animation: MegaAnimation, event: AnimationEvent): void {
+    if (event.target !== event.currentTarget || this.megaAnimations()[side] !== animation) return
+    this.megaAnimations.update(current => ({ ...current, [side]: undefined }))
+  }
   megaChoice(side: BattleSide, name: string): string {
     return selectedMegaForm(this.originalSet(side, name), this.state(side, name))
   }
@@ -334,7 +355,7 @@ export class LiveBattleComponent {
     }
     const team = side === "own" ? this.team() : this.enemies()
     const state = side === "own" ? this.ownState : this.enemyState
-    const previousForm = currentMegaForm(this.originalSet(side, name), this.state(side, name))
+    const previous = this.displayName(side, name)
     const next = setMegaForm(team, state(), name, form, defaultCombatState)
     const owner = this.megaWeatherOwner
     if (owner?.side === side && currentMegaForm(this.originalSet(side, owner.name), next[owner.name] ?? {}) !== owner.form) {
@@ -344,7 +365,10 @@ export class LiveBattleComponent {
     state.set(next)
     this.setState(side, name, { abilityActive: false })
     const set = this.setFor(side, name)
-    if (form && form !== previousForm && this.layout(side).active.includes(name)) {
+    if (form && form !== previous && this.layout(side).active.includes(name)) {
+      if (this.animations() && this.state(side, name).hp > 0) {
+        this.megaAnimations.update(current => ({ ...current, [side]: { name, from: previous, form } }))
+      }
       const weather = megaWeather(set.ability) as LiveField["weather"]
       if (weather) {
         this.megaWeatherOwner = { side, name, form, previous: this.field().weather, weather }
@@ -419,6 +443,7 @@ export class LiveBattleComponent {
   reset(): void {
     this.orderMoves.set({})
     this.detail.set(null)
+    this.megaAnimations.set({})
     this.megaWeatherOwner = undefined
     this.own.set(emptyLayout(this.team()))
     this.enemy.set(emptyLayout(this.enemies()))

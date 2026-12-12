@@ -1,4 +1,4 @@
-<section class="live-shell" role="main" [class.mobile-inspector]="mobileView() === 'inspector'" aria-label="Live battle workspace" (keydown.escape)="escape($event)">
+<section class="live-shell" role="main" [class.mobile-inspector]="mobileView() === 'inspector'" [class.battle-dialog-open]="detail() || editor()" aria-label="Live battle workspace" (keydown.escape)="escape($event)">
   <header class="live-appbar" [attr.inert]="detail() || editor() ? '' : null" [attr.aria-hidden]="detail() || editor() ? true : null">
     <button #backButton class="live-back" (click)="close()">Back to analyzer</button>
     <div class="live-app-title">
@@ -78,8 +78,24 @@
                           <button class="compact-state" (pointerdown)="$event.stopPropagation()" (mousedown)="$event.stopPropagation()" (touchstart)="$event.stopPropagation()" (click)="showDetails(side.id, name)" [attr.aria-label]="'Edit battle state for ' + side.title + ' ' + name">⋯</button>
                         </div>
                         @if ((zone.id === "left" || zone.id === "right") && open()) {
+                          @let evolution = megaAnimationFor(side.id, name);
                           <div class="battle-portrait" [class.mega-portrait]="isMega(side.id, name)">
-                            <app-battle-sprite class="battle-render" [name]="displayName(side.id, name)" [back]="side.id === 'own'" [animated]="animations() && state(side.id, name).hp > 0" [shiny]="shiny" />
+                            <app-battle-sprite class="battle-render" [class.mega-reveal]="evolution" [name]="displayName(side.id, name)" [back]="side.id === 'own'" [animated]="animations() && state(side.id, name).hp > 0" [shiny]="shiny" />
+                            @for (animation of evolution ? [evolution] : []; track animation) {
+                              <div class="mega-evolution-effect" aria-hidden="true" (animationend)="finishMegaAnimation(side.id, animation, $event)">
+                                <span class="mega-orbit"></span>
+                                <span class="mega-orbit mega-orbit-cross"></span>
+                                <app-battle-sprite class="battle-render mega-before" [name]="animation.from" [back]="side.id === 'own'" [shiny]="shiny" [decorative]="true" />
+                                <span class="mega-bloom"></span>
+                                <span class="mega-crystal"></span>
+                                <span class="mega-wave"></span>
+                                <div class="mega-particles">
+                                  @for (angle of megaSparkAngles; track angle) {
+                                    <span class="mega-spark" [style.--angle]="angle + 'deg'"></span>
+                                  }
+                                </div>
+                              </div>
+                            }
                           </div>
                         }
                         <label class="card-hp"
