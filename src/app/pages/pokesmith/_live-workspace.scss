@@ -509,30 +509,6 @@ body:has(.smith-app.live-mode) {
     font-size: 12px;
     line-height: 1.7;
   }
-  .live-shell .live-damage-scroll {
-    overflow: auto;
-    max-height: none;
-    border-radius: 7px;
-    margin-top: 12px;
-  }
-  .live-shell .live-damage table {
-    min-width: 540px;
-  }
-  .live-shell .live-damage th,
-  .live-shell .live-damage td {
-    font-size: 13px;
-    padding: 10px;
-  }
-  .live-shell .live-damage thead th {
-    font-size: 12px;
-  }
-  .live-shell .damage-direction {
-    margin: 12px 0;
-  }
-  .live-shell .damage-direction button {
-    font-size: 13px;
-    padding: 8px 10px;
-  }
   .live-shell .live-field {
     display: grid;
     gap: 12px;

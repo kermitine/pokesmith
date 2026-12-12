@@ -1,5 +1,5 @@
 import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, input, output, signal, TemplateRef, untracked, ViewChild } from "@angular/core"
-import { DecimalPipe, NgTemplateOutlet } from "@angular/common"
+import { DecimalPipe, NgTemplateOutlet, PercentPipe } from "@angular/common"
 import { A11yModule } from "@angular/cdk/a11y"
 import { CdkScrollable } from "@angular/cdk/scrolling"
 import { FormsModule } from "@angular/forms"
@@ -26,6 +26,7 @@ import {
   effectiveLiveSet,
   LiveContext,
   LiveDamage,
+  liveDamageMoves,
   LiveField,
   liveMatchupProfile,
   liveMoves,
@@ -39,10 +40,10 @@ import {
   withOpponentMega
 } from "../../../domain/pokesmith/live-battle"
 
-type LiveDamageGroup = { side: BattleSide; attacker: string; move: string; spread: boolean; rows: LiveDamage[] }
+type DamageSelection = Pick<LiveDamage, "side" | "attacker" | "move" | "target" | "targetSide">
 type MegaAnimation = { name: string; from: string; form: string }
 
-@Component({ selector: "app-live-battle", imports: [FormsModule, DragDropModule, CdkScrollable, NgTemplateOutlet, DecimalPipe, A11yModule, BattleSpriteComponent], templateUrl: "./live-battle.component.html" })
+@Component({ selector: "app-live-battle", imports: [FormsModule, DragDropModule, CdkScrollable, NgTemplateOutlet, DecimalPipe, PercentPipe, A11yModule, BattleSpriteComponent], templateUrl: "./live-battle.component.html" })
 export class LiveBattleComponent {
   team = input.required<TeamSet[]>()
   enemies = input.required<TeamSet[]>()
@@ -78,6 +79,8 @@ export class LiveBattleComponent {
   message = signal("")
   editor = signal<{ side: BattleSide; name: string } | null>(null)
   direction = signal<BattleSide>("own")
+  private damageAttackerChoices = signal<Partial<Record<BattleSide, string>>>({})
+  private damageSelection = signal<DamageSelection | null>(null)
   orderMoves = signal<Record<string, string>>({})
   animationPreference = signal<boolean | null>(null)
   private reducedMotion = signal(false)
@@ -162,18 +165,23 @@ export class LiveBattleComponent {
   private adviceContext = computed(() => this.adviceMega() ? this.previewContext() : this.context())
   preview = computed(() => liveTeamPreview(this.previewContext(), { excluded: this.previewExcluded(), teraIndex: this.previewTeraIndex(), weather: this.previewWeather() }))
   plan = computed(() => this.preview().recommendations.plans[0])
-  private currentAdvice = computed(() => analyzeLiveBattle(this.context()))
-  advice = computed(() => this.adviceMega() ? analyzeLiveBattle(this.adviceContext()) : this.currentAdvice())
-  damageRows = computed(() => (this.direction() === "own" ? this.currentAdvice().outgoing : this.currentAdvice().incoming))
-  damageGroups = computed<LiveDamageGroup[]>(() => {
-    const groups: LiveDamageGroup[] = []
-    for (const row of this.damageRows()) {
-      const spread = ["allAdjacent", "allAdjacentFoes"].includes(getMoveData(row.move)?.target ?? "")
-      const group = spread ? groups.find(candidate => candidate.spread && candidate.side === row.side && candidate.attacker === row.attacker && candidate.move === row.move) : undefined
-      if (group) group.rows.push(row)
-      else groups.push({ side: row.side, attacker: row.attacker, move: row.move, spread, rows: [row] })
-    }
-    return groups
+  advice = computed(() => analyzeLiveBattle(this.adviceContext()))
+  damageAttackers = computed(() => activeNames(this.context(), this.direction()))
+  damageAttacker = computed(() => {
+    const attackers = this.damageAttackers()
+    return attackers.find(name => name === this.damageAttackerChoices()[this.direction()]) ?? attackers[0]
+  })
+  damageTargetSide = computed<BattleSide>(() => this.direction() === "own" ? "enemy" : "own")
+  damageTargets = computed(() => activeNames(this.context(), this.damageTargetSide()))
+  damageMoves = computed(() => {
+    const attacker = this.damageAttacker()
+    return attacker ? liveDamageMoves(this.context(), this.direction(), attacker) : []
+  })
+  damageDetail = computed(() => {
+    const selected = this.damageSelection()
+    if (!selected || this.damageAttacker() !== selected.attacker || this.direction() !== selected.side) return undefined
+    const move = this.damageMoves().find(move => move.name === selected.move)
+    return (selected.side === selected.targetSide ? move?.allyHits : move?.hits)?.find(row => row.target === selected.target)
   })
   opponentPotentialMoves = computed(() => {
     const context = this.adviceContext()
@@ -204,6 +212,21 @@ export class LiveBattleComponent {
   }
   damageTarget(row: LiveDamage): string {
     return this.displayName(row.targetSide, row.target) + (row.side === row.targetSide ? " (ally)" : "")
+  }
+  selectDamageSide(side: BattleSide): void {
+    if (this.direction() === side) return
+    this.direction.set(side)
+    this.damageSelection.set(null)
+    this.inspectorContent?.nativeElement.scrollTo(0, 0)
+  }
+  selectDamageAttacker(name: string): void {
+    if (this.damageAttacker() === name) return
+    this.damageAttackerChoices.update(choices => ({ ...choices, [this.direction()]: name }))
+    this.damageSelection.set(null)
+    this.inspectorContent?.nativeElement.scrollTo(0, 0)
+  }
+  toggleDamageDetails(hit: LiveDamage): void {
+    this.damageSelection.set(this.damageDetail() === hit ? null : hit)
   }
   setExactHp(side: BattleSide, name: string, value: number | null): void {
     if (value === null || !Number.isFinite(value)) {
@@ -454,6 +477,8 @@ export class LiveBattleComponent {
   }
   reset(): void {
     this.orderMoves.set({})
+    this.damageAttackerChoices.set({})
+    this.damageSelection.set(null)
     this.opponentMegaChoice.set(null)
     this.detail.set(null)
     this.megaAnimations.set({})

@@ -338,61 +338,93 @@
           }
           @case ("damage") {
             <section class="panel live-damage" aria-labelledby="live-damage-title">
-              <div class="live-heading">
-                <div>
-                  <h2 id="live-damage-title">Active matchup calculations</h2>
-                  <p>Percentages use the target's maximum HP; KO notes compare its current HP.</p>
+              <header class="damage-toolbar">
+                <h2 id="live-damage-title">Damage</h2>
+                <div class="damage-direction" role="group" aria-label="Attacking side">
+                  <button [attr.aria-pressed]="direction() === 'own'" (click)="selectDamageSide('own')">Your moves</button>
+                  <button [attr.aria-pressed]="direction() === 'enemy'" (click)="selectDamageSide('enemy')">Opponent moves</button>
                 </div>
-              </div>
-              <div class="damage-direction">
-                <button [class.active]="direction() === 'own'" (click)="direction.set('own')">Your moves</button><button [class.active]="direction() === 'enemy'" (click)="direction.set('enemy')">Opponent moves</button>
-              </div>
-              @for (group of damageGroups(); track group.attacker + group.move) {
-                @if (group.spread && group.rows.length > 1) {
-                  <div class="spread-hit-summary">
-                    <strong>{{ displayName(group.side, group.attacker) }} · {{ group.move }} · spread damage</strong>
-                    <div>
-                      @for (row of group.rows; track row.targetSide + row.target) {
-                        <span>{{ damageTarget(row) }} <b>{{ row.minPercent.toFixed(1) }}–{{ row.maxPercent.toFixed(1) }}%</b>{{ row.max === 0 && row.note ? " · " + row.note : "" }}</span>
-                      }
-                    </div>
+                @if (damageAttackers().length) {
+                  <div class="damage-attackers" role="group" aria-label="Attacking Pokémon">
+                    @for (attacker of damageAttackers(); track attacker) {
+                      <button [attr.aria-pressed]="damageAttacker() === attacker" (click)="selectDamageAttacker(attacker)">
+                        <app-battle-sprite [name]="displayName(direction(), attacker)" [shiny]="originalSet(direction(), attacker).shiny ?? false" [animated]="false" [decorative]="true" />
+                        <strong>{{ displayName(direction(), attacker) }}</strong>
+                      </button>
+                    }
                   </div>
                 }
-              }
-              <div class="live-damage-scroll" tabindex="0" aria-label="Live damage calculations">
-                <table>
-                  <thead>
-                    <tr>
-                      <th scope="col">User / move</th>
-                      <th scope="col">Target</th>
-                      <th scope="col">Damage</th>
-                      <th scope="col">Move order & notes</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    @for (row of damageRows(); track $index) {
-                      <tr [class.damage-blocked]="row.max === 0">
-                        <th scope="row">
-                          <strong>{{ displayName(row.side, row.attacker) }}</strong
-                          ><span>{{ row.move }}</span>
-                        </th>
-                        <td>{{ damageTarget(row) }}</td>
-                        <td>
-                          <b>{{ row.minPercent.toFixed(1) }}–{{ row.maxPercent.toFixed(1) }}%</b><small>{{ row.min }}–{{ row.max }} HP · {{ row.targetHp }} HP remaining{{ row.hitCount ? " · " + row.hitCount : "" }}</small>
-                        </td>
-                        <td>
-                          <span>Spe {{ row.speed }} vs {{ row.targetSpeed }} · priority {{ row.priority > 0 ? "+" + row.priority : row.priority }}</span
-                          ><small>{{ row.note }}{{ row.accuracy < 100 ? " · " + row.accuracy + "% base accuracy" : "" }}</small>
-                        </td>
-                      </tr>
-                    } @empty {
+              </header>
+              @if (damageAttacker(); as attacker) {
+                @if (damageMoves().length) {
+                  @let targets = damageTargets();
+                  @let targetColumns = targets.length || 1;
+                  @let selectedHit = damageDetail();
+                  <table class="damage-matrix" [attr.aria-label]="'Damage from ' + displayName(direction(), attacker)">
+                    <thead>
                       <tr>
-                        <td colspan="4">No recorded damaging moves between active slots yet.</td>
+                        <th scope="col">Move</th>
+                        @for (target of targets; track target) {
+                          <th scope="col">
+                            {{ displayName(damageTargetSide(), target) }}
+                            <small>{{ state(damageTargetSide(), target).hp | number: "1.0-1" }}% HP</small>
+                          </th>
+                        } @empty {
+                          <th scope="col">Damage</th>
+                        }
                       </tr>
-                    }
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody>
+                      @for (move of damageMoves(); track move.name) {
+                        <tr class="damage-move">
+                          <th scope="row">
+                            {{ move.name }}
+                            @if (move.spread || move.alternative) {
+                              <small>{{ move.spread ? "Spread" : "" }}{{ move.spread && move.alternative ? " · " : "" }}{{ move.alternative ? "Common option" : "" }}</small>
+                            }
+                          </th>
+                          @for (hit of move.hits; track hit.target) {
+                            <td><ng-container *ngTemplateOutlet="damageResult; context: { $implicit: hit }" /></td>
+                          } @empty {
+                            <td [attr.colspan]="targetColumns" class="damage-empty-result">{{ move.damaging ? "No opposing target" : "No direct damage" }}</td>
+                          }
+                        </tr>
+                        @for (hit of move.allyHits; track hit.target) {
+                          <tr class="damage-ally">
+                            <td [attr.colspan]="targetColumns + 1">
+                              <div>
+                                <span>Ally · {{ displayName(hit.targetSide, hit.target) }}</span>
+                                <ng-container *ngTemplateOutlet="damageResult; context: { $implicit: hit }" />
+                              </div>
+                            </td>
+                          </tr>
+                        }
+                        @if (selectedHit && selectedHit.move === move.name) {
+                          <tr>
+                            <td [attr.colspan]="targetColumns + 1" class="damage-detail-cell">
+                              <div id="live-damage-details" class="damage-result-details">
+                                <strong>{{ selectedHit.move }} into {{ damageTarget(selectedHit) }}</strong>
+                                @if (!selectedHit.error) {
+                                  <span>{{ selectedHit.min }}–{{ selectedHit.max }} HP damage · {{ selectedHit.targetHp }}/{{ selectedHit.targetMaxHp }} HP left{{ selectedHit.hitCount ? " · " + selectedHit.hitCount : "" }}</span>
+                                }
+                                <span>Spe {{ selectedHit.speed }} vs {{ selectedHit.targetSpeed }} · Priority {{ selectedHit.priority > 0 ? "+" + selectedHit.priority : selectedHit.priority }}{{ selectedHit.accuracy < 100 ? " · " + selectedHit.accuracy + "% base accuracy" : "" }}</span>
+                                @if (selectedHit.note) {
+                                  <span>{{ selectedHit.note }}</span>
+                                }
+                              </div>
+                            </td>
+                          </tr>
+                        }
+                      }
+                    </tbody>
+                  </table>
+                  <p class="damage-hint">Ranges use maximum HP. Select a result for damage and move order details.</p>
+                } @else {
+                  <p class="live-empty">No moves recorded for {{ displayName(direction(), attacker) }}.</p>
+                }
+              } @else {
+                <p class="live-empty">{{ direction() === "own" ? "Place one of your Pokémon in an active slot to see its moves." : "Place an opponent in an active slot to see its moves." }}</p>
+              }
             </section>
           }
           @case ("field") {
@@ -553,6 +585,30 @@
   }
 </section>
 
+<ng-template #damageResult let-hit>
+  @let expanded = damageDetail() === hit;
+  @let low = hit.minPercent.toFixed(1);
+  @let high = hit.maxPercent.toFixed(1);
+  @let range = hit.error ? "Unavailable" : hit.max === 0 ? "0%" : low === high ? high + "%" : low + "–" + high + "%";
+  <button
+    class="damage-result"
+    [class.damage-blocked]="hit.max === 0"
+    [attr.aria-label]="hit.move + ' into ' + damageTarget(hit) + ', ' + range"
+    [attr.aria-expanded]="expanded"
+    [attr.aria-controls]="expanded ? 'live-damage-details' : null"
+    (click)="toggleDamageDetails(hit)">
+    <strong>
+      @if (!hit.error && low !== high) {
+        {{ low }}–<wbr />{{ high }}%
+      } @else {
+        {{ range }}
+      }
+    </strong>
+    @if (hit.koChance > 0) {
+      <small>{{ hit.koChance >= 1 ? "Guaranteed KO" : (hit.koChance | percent: "1.0-1") + " KO" }}</small>
+    }
+  </button>
+</ng-template>
 <ng-template #opponentMegaControl let-options let-selected="selected">
   @if (options.length) {
     <label class="live-mega-scenario">

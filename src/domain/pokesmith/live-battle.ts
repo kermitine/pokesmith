@@ -574,19 +574,21 @@ export function liveMoves(context: LiveContext, side: BattleSide, name: string) 
   return moves
 }
 
-function damageRows(context: LiveContext, side: BattleSide): LiveDamage[] {
+export function liveDamageMoves(context: LiveContext, side: BattleSide, attacker: string) {
   const other = opposite(side)
-  return activeNames(context, side).flatMap(name =>
-    liveMoves(context, side, name)
-      .map(move => move.name)
-      .filter(isDamagingMove)
-      .flatMap(move => {
-        const hits = activeNames(context, other).map(target => calculateLiveDamage(context, side, name, target, move))
-        if (getMoveData(move)?.target === "allAdjacent")
-          hits.push(...activeNames(context, side).filter(target => target !== name).map(target => calculateLiveDamage(context, side, name, target, move, side)))
-        return hits
-      })
-  )
+  const opponents = activeNames(context, other)
+  const allies = activeNames(context, side).filter(name => name !== attacker)
+  return liveMoves(context, side, attacker).map(move => {
+    const damaging = isDamagingMove(move.name)
+    const hits = damaging ? opponents.map(target => calculateLiveDamage(context, side, attacker, target, move.name)) : []
+    const allyHits = damaging && getMoveData(move.name)?.target === "allAdjacent"
+      ? allies.map(target => calculateLiveDamage(context, side, attacker, target, move.name, side)) : []
+    return { ...move, damaging, spread: spreadMove(move.name), hits, allyHits }
+  })
+}
+
+function damageRows(context: LiveContext, side: BattleSide): LiveDamage[] {
+  return activeNames(context, side).flatMap(attacker => liveDamageMoves(context, side, attacker).flatMap(move => [...move.hits, ...move.allyHits]))
 }
 const protectMoves = new Set(["Protect", "Detect", "Spiky Shield", "Burning Bulwark", "King's Shield", "Baneful Bunker", "Silk Trap", "Obstruct"])
 const sleepMoves = new Set(["Spore", "Sleep Powder", "Hypnosis", "Lovely Kiss", "Sing", "Grass Whistle"])

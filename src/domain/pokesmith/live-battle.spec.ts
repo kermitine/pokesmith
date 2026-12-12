@@ -1,5 +1,5 @@
 import { calculate, Field, Move, Pokemon } from "@calc"
-import { analyzeLiveBattle, calculateLiveDamage, defaultCombatState, defaultLiveField, emptyLayout, LiveContext, liveMatchupProfile, livePokemon, placePokemon, reconcileLayout, resolveLiveStats } from "./live-battle"
+import { analyzeLiveBattle, calculateLiveDamage, defaultCombatState, defaultLiveField, emptyLayout, LiveContext, liveDamageMoves, liveMatchupProfile, livePokemon, placePokemon, reconcileLayout, resolveLiveStats } from "./live-battle"
 import { normalizeUsage, parseOpponents, parseTeam } from "./team-analysis"
 import { applyCommonSet, editOpponentSet, restoreKnownSet } from "./opponent-scout"
 
@@ -38,6 +38,21 @@ describe("live matchup weaknesses", () => {
 
     context.ownState.Heatran.tera = true
     expect(liveMatchupProfile(context, "own", "Heatran").attackers).toEqual([])
+  })
+})
+
+describe("damage by move and target", () => {
+  it("keeps move order and groups opposing and allied damage under the same move", () => {
+    const context = battle("Garchomp\n- Earthquake\n- Dragon Claw\n- Protect\n\nHeatran", "Regieleki\n\nPelipper")
+    const moves = liveDamageMoves(context, "own", "Garchomp")
+
+    expect(moves.map(move => move.name)).toEqual(["Earthquake", "Dragon Claw", "Protect"])
+    expect(moves[0].hits.map(hit => hit.target)).toEqual(["Regieleki", "Pelipper"])
+    expect(moves[0].hits[1].max).toBe(0)
+    expect(moves[0].allyHits).toMatchObject([{ target: "Heatran", targetSide: "own" }])
+    expect(moves[1].allyHits).toEqual([])
+    expect(moves[2]).toMatchObject({ damaging: false, hits: [], allyHits: [] })
+    expect(analyzeLiveBattle(context).outgoing).toEqual(moves.flatMap(move => [...move.hits, ...move.allyHits]))
   })
 })
 

@@ -121,7 +121,7 @@ The order view uses the recorded field and selected move scenario. Update the fi
 
 **Suggested actions** ranks action pairs against plausible opponent replies, including attacks, Protect, speed control, disruption, and switches. It checks whether a faster action can prevent a reply and recalculates damage when a switch or redirection changes the target. **What they might do** shows the replies under consideration and explains the threat each one poses. Common moveset alternatives are labeled in the opponent's move list.
 
-**Active matchup calculations** shows HP and percentage ranges, including allied damage for moves such as Earthquake and possible hit counts for multi-hit moves. Percentages use maximum HP. KO estimates use the target's recorded current HP and assume the move connects. Advice is a one-turn estimate from the recorded sets and field. Update the board after each turn to account for actual rolls, reveals, and effects.
+In **Damage**, pick an active attacker to compare its moves against both opponents side by side. Spread moves show allied damage under the move. Select a damage result for exact HP ranges, hit counts, and move order details. Percentages use maximum HP. KO estimates use the target's recorded current HP and assume the move connects. Advice is a one-turn estimate from the recorded sets and field. Update the board after each turn to account for actual rolls, reveals, and effects.
 
 ## Matchup assumptions
 
