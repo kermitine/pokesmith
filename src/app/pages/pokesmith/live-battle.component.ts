@@ -8,7 +8,7 @@ import { getMoveData } from "@data/move-data"
 import { NATURE_DETAILS, getNatureData } from "@data/nature-data"
 import { StatsTable } from "@data/types"
 import { checkIntimidate } from "@calc/engine/pre-damage-effects"
-import { BringPlan } from "../../../domain/pokesmith/bring-plan"
+import { liveTeamPreview } from "../../../domain/pokesmith/live-preview"
 import { ALL_TYPES, SetStats, TeamSet, UsageSummary } from "../../../domain/pokesmith/team-analysis"
 import { currentMegaForm, megaAssumption, megaCalculationSet, megaOptions, megaWeather, selectedMegaForm, setMegaForm } from "../../../domain/pokesmith/mega-evolution"
 import { estimateTurnOrder } from "../../../domain/pokesmith/turn-order"
@@ -23,6 +23,7 @@ import {
   defaultCombatState,
   defaultLiveField,
   emptyLayout,
+  effectiveLiveSet,
   LiveContext,
   LiveDamage,
   LiveField,
@@ -30,10 +31,12 @@ import {
   liveMoves,
   livePokemon,
   placePokemon,
+  possibleOpponentMegas,
   reconcileLayout,
   resolveLiveStats,
   terrainSetters,
-  weatherSetters
+  weatherSetters,
+  withOpponentMega
 } from "../../../domain/pokesmith/live-battle"
 
 type LiveDamageGroup = { side: BattleSide; attacker: string; move: string; spread: boolean; rows: LiveDamage[] }
@@ -45,7 +48,9 @@ export class LiveBattleComponent {
   enemies = input.required<TeamSet[]>()
   usage = input.required<Record<string, UsageSummary>>()
   champions = input(false)
-  plan = input<BringPlan>()
+  previewExcluded = input<number[]>([])
+  previewTeraIndex = input(-1)
+  previewWeather = input("")
   open = input(false)
   opponentTemplate = input.required<TemplateRef<unknown>>()
   setsTemplate = input.required<TemplateRef<unknown>>()
@@ -133,8 +138,33 @@ export class LiveBattleComponent {
   private megaWeatherOwner?: { side: BattleSide; name: string; form: string; previous: LiveField["weather"]; weather: LiveField["weather"] }
   context = computed<LiveContext>(() => ({ team: this.team(), enemies: this.enemies(), usage: this.usage(), own: this.own(), enemy: this.enemy(), ownState: this.ownState(), enemyState: this.enemyState(), field: this.field(), champions: this.champions() }))
   readonly redirectTargets = computed(() => ({ own: activeNames(this.context(), "own"), enemy: activeNames(this.context(), "enemy") }))
-  advice = computed(() => analyzeLiveBattle(this.context()))
-  damageRows = computed(() => (this.direction() === "own" ? this.advice().outgoing : this.advice().incoming))
+  opponentMegaChoice = signal<string | null>(null)
+  opponentMegas = computed(() => possibleOpponentMegas(this.context()))
+  previewMega = computed(() => {
+    const choice = this.opponentMegaChoice()
+    if (choice === "") return undefined
+    const candidates = this.opponentMegas()
+    const likely = candidates.filter(option => option.evidence !== "Possible form")
+    return candidates.find(option => option.key === choice) ?? (likely.length === 1 ? likely[0] : undefined)
+  })
+  activeOpponentMegas = computed(() => {
+    const active = activeNames(this.context(), "enemy")
+    return this.opponentMegas().filter(option => active.includes(option.name))
+  })
+  adviceMega = computed(() => {
+    const candidate = this.previewMega()
+    return this.activeOpponentMegas().find(option => option.key === candidate?.key)
+  })
+  private previewContext = computed(() => {
+    const mega = this.previewMega()
+    return mega ? withOpponentMega(this.context(), mega) : this.context()
+  })
+  private adviceContext = computed(() => this.adviceMega() ? this.previewContext() : this.context())
+  preview = computed(() => liveTeamPreview(this.previewContext(), { excluded: this.previewExcluded(), teraIndex: this.previewTeraIndex(), weather: this.previewWeather() }))
+  plan = computed(() => this.preview().recommendations.plans[0])
+  private currentAdvice = computed(() => analyzeLiveBattle(this.context()))
+  advice = computed(() => this.adviceMega() ? analyzeLiveBattle(this.adviceContext()) : this.currentAdvice())
+  damageRows = computed(() => (this.direction() === "own" ? this.currentAdvice().outgoing : this.currentAdvice().incoming))
   damageGroups = computed<LiveDamageGroup[]>(() => {
     const groups: LiveDamageGroup[] = []
     for (const row of this.damageRows()) {
@@ -146,16 +176,17 @@ export class LiveBattleComponent {
     return groups
   })
   opponentPotentialMoves = computed(() => {
+    const context = this.adviceContext()
     const incoming = this.advice().incoming
-    const active = activeNames(this.context(), "enemy")
+    const active = activeNames(context, "enemy")
     return this.enemies().map(rosterSet => {
       const species = rosterSet.species
-      const set = this.setFor("enemy", species)
+      const set = effectiveLiveSet(context, "enemy", species)
       return {
         species,
         active: active.includes(species),
         estimated: !!set.estimated,
-        moves: liveMoves(this.context(), "enemy", species).map(({ name, alternative }) => ({
+        moves: liveMoves(context, "enemy", species).map(({ name, alternative }) => ({
           name,
           alternative,
           category: getMoveData(name)?.category ?? "Unknown",
@@ -164,6 +195,13 @@ export class LiveBattleComponent {
       }
     })
   })
+  adviceName(side: BattleSide, name: string): string {
+    const mega = this.adviceMega()
+    return side === "enemy" && mega?.name === name ? mega.form : this.displayName(side, name)
+  }
+  adviceDamageTarget(row: LiveDamage): string {
+    return this.adviceName(row.targetSide, row.target) + (row.side === row.targetSide ? " (ally)" : "")
+  }
   damageTarget(row: LiveDamage): string {
     return this.displayName(row.targetSide, row.target) + (row.side === row.targetSide ? " (ally)" : "")
   }
@@ -416,6 +454,7 @@ export class LiveBattleComponent {
   }
   reset(): void {
     this.orderMoves.set({})
+    this.opponentMegaChoice.set(null)
     this.detail.set(null)
     this.megaAnimations.set({})
     this.megaWeatherOwner = undefined

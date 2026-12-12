@@ -1,6 +1,7 @@
 import { currentMegaForm, megaAssumption, megaCalculationSet, megaOptions, megaWeather, selectedMegaForm, setMegaForm } from "./mega-evolution"
-import { analyzeLiveBattle, calculateLiveDamage, defaultCombatState, defaultLiveField, livePokemon, LiveContext } from "./live-battle"
-import { parseTeam } from "./team-analysis"
+import { analyzeLiveBattle, calculateLiveDamage, defaultCombatState, defaultLiveField, livePokemon, LiveContext, possibleOpponentMegas, withOpponentMega } from "./live-battle"
+import { liveTeamPreview } from "./live-preview"
+import { normalizeUsage, parseTeam } from "./team-analysis"
 
 function battle(own: string, enemy: string): LiveContext {
   const team = parseTeam(own),
@@ -78,6 +79,49 @@ describe("Mega Evolution choices and reversible state", () => {
     expect(megaAssumption(set, state)).toMatch(/Garchompite instead of Choice Scarf/)
     expect(megaCalculationSet(set, { ...state, megaForm: "" }).item).toBe("")
     expect(megaAssumption(parseTeam("Garchomp @ Garchompite")[0], state)).toBe("")
+  })
+})
+
+describe("opponent Mega scenarios in Advice and Preview", () => {
+  it("offers compatible forms from entered stones, estimated stones, and unknown items", () => {
+    const context = battle("Clodsire", "Charizard @ Charizardite Y\n\nVenusaur @ Leftovers\n\nGyarados @ Gyaradosite\n\nGengar")
+    context.enemies[2].estimated = true
+    expect(possibleOpponentMegas(context).map(({ form, evidence }) => [form, evidence])).toEqual([
+      ["Charizard-Mega-Y", "Entered stone"],
+      ["Gyarados-Mega", "Estimated stone"],
+      ["Gengar-Mega", "Possible form"]
+    ])
+    context.enemyState.Gyarados = { ...defaultCombatState(), hp: 0 }
+    expect(possibleOpponentMegas(context).map(mega => mega.form)).not.toContain("Gyarados-Mega")
+  })
+
+  it("reuses Mega typing, abilities and stats in both tools without setting the recorded form", () => {
+    const context = battle(
+      "Clodsire\nAbility: Water Absorb\n- Earthquake\n\nTyranitar\n- Rock Slide\n\nBlissey\n- Protect\n\nUmbreon\n- Protect",
+      "Gyarados @ Gyaradosite\nAbility: Intimidate\n- Waterfall"
+    )
+    const mega = possibleOpponentMegas(context)[0]
+    const projection = withOpponentMega(context, mega)
+    const damage = (value: LiveContext) => analyzeLiveBattle(value).incoming.find(row => row.move === "Waterfall" && row.target === "Clodsire")!.max
+
+    expect(damage(context)).toBe(0)
+    expect(damage(projection)).toBeGreaterThan(0)
+    expect(liveTeamPreview(context, {}).recommendations.plans[0].covered).toBe(1)
+    const preview = liveTeamPreview(projection, {})
+    expect(preview.recommendations.plans[0].covered).toBe(0)
+    expect(preview.strategy.members[0].set).toMatchObject({ species: "Gyarados-Mega", ability: "Mold Breaker" })
+    expect(context.enemyState).toEqual({})
+    expect(possibleOpponentMegas(projection)).toEqual([])
+  })
+
+  it("projects Mega weather and keeps base-form usage evidence in Preview", () => {
+    const context = battle("Garchomp", "Charizard @ Charizardite Y\n- Heat Wave")
+    context.enemies[0].estimated = true
+    context.usage.Charizard = normalizeUsage({ moves_list: [["Tailwind", "40"]] })
+    const projection = withOpponentMega(context, possibleOpponentMegas(context).find(mega => mega.form === "Charizard-Mega-Y")!)
+    expect(projection.field.weather).toBe("Sun")
+    expect(context.field.weather).toBe("")
+    expect(liveTeamPreview(projection, {}).strategy.modes.map(mode => mode.id)).toEqual(expect.arrayContaining(["sun", "tailwind"]))
   })
 })
 

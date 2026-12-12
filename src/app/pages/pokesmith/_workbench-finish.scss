@@ -472,6 +472,25 @@
       background: #292531;
       border-color: #76638e;
     }
+    .live-shell .live-mega-scenario {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      margin: 8px 0;
+      color: var(--text);
+      font-size: 12px;
+
+      select {
+        max-width: 100%;
+        padding: 5px 8px;
+      }
+    }
+    .live-shell .live-mega-assumption {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 11px;
+    }
     .live-shell .compact-card {
       padding: 3px 4px;
     }

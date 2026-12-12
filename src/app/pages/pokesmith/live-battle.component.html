@@ -162,6 +162,7 @@
                   <p>Ranked against plausible replies using the current HP, field, and Speed order.</p>
                 </div>
               </div>
+              <ng-container *ngTemplateOutlet="opponentMegaControl; context: { $implicit: activeOpponentMegas(), selected: adviceMega() }" />
               @for (plan of advice().plans; track $index; let index = $index) {
                 <details class="live-action-plan" [open]="index === 0">
                   <summary>
@@ -177,7 +178,7 @@
                       <article>
                         <span class="action-kind">{{ action.kind }}</span>
                         <h3>{{ displayName("own", action.actor) }} · {{ action.label }}</h3>
-                        <b>{{ action.kind === "switch" ? "Bring in: " : "Target: " }}{{ displayName(action.kind === "switch" || action.label === "Helping Hand" ? "own" : "enemy", action.target) }}</b>
+                        <b>{{ action.kind === "switch" ? "Bring in: " : "Target: " }}{{ adviceName(action.kind === "switch" || action.label === "Helping Hand" ? "own" : "enemy", action.target) }}</b>
                         <p>{{ action.reason }}</p>
                       </article>
                     }
@@ -201,7 +202,7 @@
                       <div class="action-pair">
                         @for (action of reply.actions; track action.actor) {
                           <article>
-                            <h3>{{ displayName("enemy", action.actor) }} · {{ action.label }}</h3>
+                            <h3>{{ adviceName("enemy", action.actor) }} · {{ action.label }}</h3>
                             <p>{{ action.reason }}</p>
                           </article>
                         }
@@ -219,7 +220,7 @@
                 </div>
                 @for (opponent of opponentPotentialMoves(); track opponent.species) {
                   <article class="potential-opponent">
-                    <header><strong>{{ displayName("enemy", opponent.species) }}</strong><small>{{ opponent.estimated ? "Usage estimate" : "Entered set" }} · {{ opponent.active ? "Active" : "Backline" }}</small></header>
+                    <header><strong>{{ adviceName("enemy", opponent.species) }}</strong><small>{{ opponent.estimated ? "Usage estimate" : "Entered set" }} · {{ opponent.active ? "Active" : "Backline" }}</small></header>
                     @if (opponent.moves.length) {
                       <ul>
                         @for (move of opponent.moves; track move.name) {
@@ -228,7 +229,7 @@
                             @if (move.hits.length) {
                               <span class="potential-move-hits">
                                 @for (hit of move.hits; track hit.targetSide + hit.target) {
-                                  <span [class.damage-immune]="hit.max === 0">{{ damageTarget(hit) }} {{ hit.minPercent.toFixed(0) }}–{{ hit.maxPercent.toFixed(0) }}%{{ hit.max === 0 && hit.note ? " · " + hit.note : "" }}</span>
+                                  <span [class.damage-immune]="hit.max === 0">{{ adviceDamageTarget(hit) }} {{ hit.minPercent.toFixed(0) }}–{{ hit.maxPercent.toFixed(0) }}%{{ hit.max === 0 && hit.note ? " · " + hit.note : "" }}</span>
                                 }
                               </span>
                             } @else {
@@ -468,7 +469,8 @@
             <ng-container *ngTemplateOutlet="opponentTemplate()" /><ng-container *ngTemplateOutlet="setsTemplate()" />
           }
           @case ("preview") {
-            <ng-container *ngTemplateOutlet="previewTemplate()" />
+            <ng-container *ngTemplateOutlet="opponentMegaControl; context: { $implicit: opponentMegas(), selected: previewMega() }" />
+            <ng-container *ngTemplateOutlet="previewTemplate(); context: { $implicit: preview() }" />
           }
         }
       </div>
@@ -551,6 +553,22 @@
   }
 </section>
 
+<ng-template #opponentMegaControl let-options let-selected="selected">
+  @if (options.length) {
+    <label class="live-mega-scenario">
+      <span>Opponent Mega scenario</span>
+      <select [ngModel]="selected?.key ?? ''" (ngModelChange)="opponentMegaChoice.set($event)">
+        <option value="">Current forms</option>
+        @for (option of options; track option.key) {
+          <option [value]="option.key">{{ option.form }} · {{ option.evidence }}</option>
+        }
+      </select>
+    </label>
+    @if (selected) {
+      <p class="live-mega-assumption">This scenario assumes {{ selected.form }} has Mega Evolved.</p>
+    }
+  }
+</ng-template>
 <ng-template #megaControl let-side="side" let-name="name">
   @if (megaOptions(side, name).length) {
     <div class="mega-controls" [class.mega-selected]="isMega(side, name)">

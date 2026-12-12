@@ -8,7 +8,7 @@ import { extractDamageSubArrays } from "@calc/model/result"
 import { getMoveData } from "@data/move-data"
 import { AbilityName, ItemName, NatureName, StatsTable, StatusName, Terrain, TypeName, Weather } from "@data/types"
 import { defense, moveMultiplier, moveType, SetStats, TeamSet, UsageSummary } from "./team-analysis"
-import { currentMegaForm, megaAssumption, megaCalculationSet, MegaState } from "./mega-evolution"
+import { currentMegaForm, megaAssumption, megaCalculationSet, megaOptions, MegaState, megaWeather, setMegaForm } from "./mega-evolution"
 
 export type BattleSide = "own" | "enemy"
 export type BattleZone = "left" | "right" | "bench" | "reserve"
@@ -203,6 +203,39 @@ export function effectiveLiveSet(context: LiveContext, side: BattleSide, species
 }
 const setFor = effectiveLiveSet
 const opposite = (side: BattleSide): BattleSide => (side === "own" ? "enemy" : "own")
+
+export interface OpponentMega {
+  key: string
+  name: string
+  form: string
+  evidence: "Entered stone" | "Estimated stone" | "Possible form"
+}
+
+export function possibleOpponentMegas(context: LiveContext): OpponentMega[] {
+  if (context.enemies.some(set => currentMegaForm(set, stateFor(context, "enemy", set.species)))) return []
+  return context.enemies.flatMap(set => {
+    const state = stateFor(context, "enemy", set.species)
+    if (state.hp === 0 || state.itemGone || (!context.champions && state.tera)) return []
+    const enteredItem = set.knownSet?.item || (set.estimated ? "" : set.item)
+    return megaOptions(set)
+      .filter(option => !enteredItem || option.stone === enteredItem)
+      .map(option => ({
+        key: `${set.species}|${option.species}`,
+        name: set.species,
+        form: option.species,
+        evidence: enteredItem ? "Entered stone" : option.stone === set.item ? "Estimated stone" : "Possible form"
+      }))
+  })
+}
+
+export function withOpponentMega(context: LiveContext, mega: OpponentMega): LiveContext {
+  const enemyState = setMegaForm(context.enemies, context.enemyState, mega.name, mega.form, defaultCombatState)
+  if (enemyState === context.enemyState) return context
+  const projected = updateState({ ...context, enemyState }, "enemy", mega.name, { abilityActive: false })
+  const weather = megaWeather(setFor(projected, "enemy", mega.name).ability) as LiveField["weather"]
+  return weather && activeNames(projected, "enemy").includes(mega.name) ? { ...projected, field: { ...projected.field, weather } } : projected
+}
+
 export function activeNames(context: LiveContext, side: BattleSide): string[] {
   const roster = side === "own" ? context.team : context.enemies
   return context[side].active.filter((name): name is string => !!name && roster.some(set => set.species === name) && stateFor(context, side, name).hp > 0)

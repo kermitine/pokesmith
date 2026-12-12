@@ -7,8 +7,7 @@ import { parseShowdownText } from "@store/user-data/showdown-text-parser"
 import { homeSpriteSource } from "../../../domain/pokesmith/battle-sprites"
 import { applyCommonSet, editOpponentSet, restoreKnownSet } from "../../../domain/pokesmith/opponent-scout"
 import { MatchupCell, teamMatchups } from "../../../domain/pokesmith/team-matchup"
-import { analyzeTeamStrategy, evidenceLabel } from "../../../domain/pokesmith/team-strategy"
-import { recommendBring } from "../../../domain/pokesmith/bring-plan"
+import { evidenceLabel } from "../../../domain/pokesmith/team-strategy"
 import { BattleSpriteComponent } from "./battle-sprite.component"
 import { LiveBattleComponent } from "./live-battle.component"
 import {
@@ -163,8 +162,6 @@ export class PokesmithComponent {
   coveredOpponents = computed(() => this.enemies().filter((_, index) => this.matchupRows().some(row => (row.outgoing[index].best ?? 0) > 1)).length)
   threatenedMembers = computed(() => this.matchupRows().filter(row => row.incoming.some(cell => (cell.best ?? 0) > 1)).length)
   knownOpponents = computed(() => this.enemies().filter(enemy => enemy.moves.length > 0).length)
-  opponentStrategy = computed(() => analyzeTeamStrategy(this.enemies(), this.usage()))
-  recommendations = computed(() => recommendBring(this.team(), this.enemies(), { teraIndex: this.teraIndex(), weather: this.weather(), excluded: this.planExcluded(), usage: this.usage() }))
 
   constructor() {
     afterNextRender(() => {

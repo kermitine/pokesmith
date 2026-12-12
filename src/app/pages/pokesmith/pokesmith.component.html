@@ -264,8 +264,8 @@
                 </details>
               }
             </ng-template>
-            <ng-template #previewTemplate>
-              @if (enemies().length) {
+            <ng-template #previewTemplate let-preview>
+              @if (preview.enemies.length) {
                 <section class="panel strategy-panel" aria-labelledby="strategy-title">
                   <div class="strategy-heading">
                     <div>
@@ -273,13 +273,13 @@
                       <h2 id="strategy-title">Their game plan</h2>
                       <p>Possible win conditions and the tools that enable them.</p>
                     </div>
-                    <span class="analysis-tag">{{ opponentStrategy().modes.length }} possible modes</span>
+                    <span class="analysis-tag">{{ preview.strategy.modes.length }} possible modes</span>
                   </div>
                   <p class="strategy-note">
                     Strategies are inferred from sets and team combinations. “Common alternative” means a move with at least 10% usage outside a generated set; it is not an extra confirmed move. Entered moves override alternatives.
                   </p>
                   <div class="mode-grid">
-                    @for (mode of opponentStrategy().modes; track mode.id) {
+                    @for (mode of preview.strategy.modes; track mode.id) {
                       <article class="mode-card">
                         <div class="mode-title">
                           <h3>{{ mode.title }}</h3>
@@ -298,7 +298,7 @@
                     }
                   </div>
                   <div class="role-grid" aria-label="Roles by opponent">
-                    @for (member of opponentStrategy().members; track member.index) {
+                    @for (member of preview.strategy.members; track member.index) {
                       <details class="role-card">
                         <summary>
                           <span class="role-pokemon"
@@ -339,7 +339,7 @@
                       <h2 id="bring-title">Suggested leads & backline</h2>
                       <p>Two to lead. Two in back. A reason for each plan.</p>
                     </div>
-                    <span class="analysis-tag">{{ recommendations().evaluated }} combinations compared</span>
+                    <span class="analysis-tag">{{ preview.recommendations.evaluated }} combinations compared</span>
                   </div>
                   <p class="strategy-note">
                     Ranked using coverage, defensive typing, support combinations, and answers to their possible modes. Suggestions use your current Tera and weather previews; they are a starting point, without damage rolls, exact Speed, or predicted
@@ -349,30 +349,30 @@
                     <summary>Choose available team members</summary>
                     <p>Uncheck a member to exclude it from these bring-four suggestions. This is separate from the switch-in availability list.</p>
                     <div class="availability">
-                      @for (member of team(); track $index; let index = $index) {
+                      @for (member of preview.team; track $index; let index = $index) {
                         <label><input type="checkbox" [attr.aria-label]="'Consider ' + member.species + ' for bring four'" [checked]="!planExcluded().includes(index)" (change)="togglePlanExcluded(index)" />{{ member.species }}</label>
                       }
                     </div>
                   </details>
-                  @if (recommendations().warnings.length) {
+                  @if (preview.recommendations.warnings.length) {
                     <details class="plan-assumptions">
-                      <summary>{{ recommendations().warnings.length }} data & preview assumptions</summary>
+                      <summary>{{ preview.recommendations.warnings.length }} data & preview assumptions</summary>
                       <ul>
-                        @for (warning of recommendations().warnings; track $index) {
+                        @for (warning of preview.recommendations.warnings; track $index) {
                           <li>{{ warning }}</li>
                         }
                       </ul>
                     </details>
                   }
                   <div class="bring-plans">
-                    @for (plan of recommendations().plans; track $index; let rank = $index) {
+                    @for (plan of preview.recommendations.plans; track $index; let rank = $index) {
                       <details class="bring-plan" [class.primary-plan]="rank === 0" [open]="rank === 0">
                         <summary>
                           <span class="plan-rank">{{ rank === 0 ? "Top suggestion" : "Alternative " + rank }}</span>
                           <span class="plan-summary-names"
-                            >{{ team()[plan.leads[0]].species }} + {{ team()[plan.leads[1]].species }}<small>Back: {{ team()[plan.back[0]].species }} + {{ team()[plan.back[1]].species }}</small></span
+                            >{{ preview.team[plan.leads[0]].species }} + {{ preview.team[plan.leads[1]].species }}<small>Back: {{ preview.team[plan.back[0]].species }} + {{ preview.team[plan.back[1]].species }}</small></span
                           >
-                          <span class="plan-coverage">{{ plan.covered }}/{{ enemies().length }} SE coverage</span>
+                          <span class="plan-coverage">{{ plan.covered }}/{{ preview.enemies.length }} SE coverage</span>
                         </summary>
                         <div class="plan-body">
                           <div class="plan-roster">
@@ -381,9 +381,9 @@
                               <div class="plan-pair">
                                 @for (index of plan.leads; track index) {
                                   <span
-                                    ><ng-container *ngTemplateOutlet="teamSprite; context: { $implicit: team()[index] }" /><strong>{{ team()[index].species }}</strong>
-                                    @if (teraIndex() === index) {
-                                      <small>Tera {{ team()[index].teraType }}</small>
+                                    ><ng-container *ngTemplateOutlet="teamSprite; context: { $implicit: preview.team[index] }" /><strong>{{ preview.team[index].species }}</strong>
+                                    @if (preview.teraIndex === index) {
+                                      <small>Tera {{ preview.team[index].teraType }}</small>
                                     }
                                   </span>
                                 }
@@ -394,9 +394,9 @@
                               <div class="plan-pair">
                                 @for (index of plan.back; track index) {
                                   <span
-                                    ><ng-container *ngTemplateOutlet="teamSprite; context: { $implicit: team()[index] }" /><strong>{{ team()[index].species }}</strong>
-                                    @if (teraIndex() === index) {
-                                      <small>Tera {{ team()[index].teraType }}</small>
+                                    ><ng-container *ngTemplateOutlet="teamSprite; context: { $implicit: preview.team[index] }" /><strong>{{ preview.team[index].species }}</strong>
+                                    @if (preview.teraIndex === index) {
+                                      <small>Tera {{ preview.team[index].teraType }}</small>
                                     }
                                   </span>
                                 }
@@ -426,7 +426,7 @@
                             <ul>
                               @for (contribution of plan.contributions; track contribution.index) {
                                 <li>
-                                  <strong>{{ team()[contribution.index].species }}:</strong> {{ contribution.text }}
+                                  <strong>{{ preview.team[contribution.index].species }}:</strong> {{ contribution.text }}
                                 </li>
                               }
                             </ul>
@@ -445,14 +445,14 @@
                             <p class="plan-omitted">
                               <b>Leave out for this plan:</b>
                               @for (index of plan.omitted; track index; let last = $last) {
-                                {{ team()[index].species }}{{ last ? "" : ", " }}
+                                {{ preview.team[index].species }}{{ last ? "" : ", " }}
                               }
                             </p>
                           }
                         </div>
                       </details>
                     } @empty {
-                      <p class="strategy-empty" role="status">{{ recommendations().message }}</p>
+                      <p class="strategy-empty" role="status">{{ preview.recommendations.message }}</p>
                     }
                   </div>
                   <details class="plan-method">
@@ -475,7 +475,9 @@
               [enemies]="enemies()"
               [usage]="usage()"
               [champions]="selectedFormatCategory() === 'in_game' || selectedFormat().includes('champions')"
-              [plan]="recommendations().plans[0]"
+              [previewExcluded]="planExcluded()"
+              [previewTeraIndex]="teraIndex()"
+              [previewWeather]="weather()"
               [opponentTemplate]="opponentsTemplate"
               [setsTemplate]="setsTemplate"
               [previewTemplate]="previewTemplate"
