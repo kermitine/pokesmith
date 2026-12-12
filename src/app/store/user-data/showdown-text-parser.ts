@@ -6,6 +6,7 @@ export type ShowdownSet = {
   ability?: string
   nature?: string
   teraType?: string
+  shiny?: boolean
   evs?: Partial<Stats>
   ivs?: Partial<Stats>
   sps?: Partial<Stats>
@@ -100,6 +101,7 @@ function parseDetailLine(line: string, set: ShowdownSet) {
 
   if (key === "ability" || key === "trait") set.ability = value
   if (key === "tera type") set.teraType = value
+  if (key === "shiny") set.shiny = value.toLowerCase() === "yes"
   if (key === "evs") set.evs = parseEvs(value)
   if (key === "ivs") set.ivs = parseEvs(value)
   if (key === "sps" || key === "sp") set.sps = parseEvs(value)

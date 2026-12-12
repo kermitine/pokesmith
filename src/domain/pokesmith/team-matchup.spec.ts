@@ -103,6 +103,12 @@ describe("common opponent sets", () => {
     expect(restored.ability).toBe("")
     expect(restored.item).toBe("")
   })
+  it("preserves an imported shiny when estimating, editing, or restoring its set", () => {
+    const original = parseOpponents("Garchomp\nShiny: Yes")[0]
+    const estimated = applyCommonSet(original, summary)
+    const edited = editOpponentSet(estimated, "moves", "Iron Head, Outrage")
+    expect([estimated.shiny, edited.shiny, restoreKnownSet(edited).shiny]).toEqual([true, true, true])
+  })
   it("keeps ability overrides while reloading common moves", () => {
     const edited = editOpponentSet(applyCommonSet(parseOpponents("Garchomp")[0], summary), "ability", "Sand Veil")
     expect(applyCommonSet(edited, summary).ability).toBe("Sand Veil")

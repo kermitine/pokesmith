@@ -22,6 +22,7 @@ export interface TeamSet {
   ability: string
   item: string
   teraType: string
+  shiny?: boolean
   moves: string[]
   original: string
   notes: string[]
@@ -122,14 +123,14 @@ export function parseTeam(text: string): TeamSet[] {
     const notes: string[] = []
     if (!ability) notes.push("No ability supplied; defensive ability effects are unknown.")
     if (!moves.length) notes.push("No moves supplied; offensive coverage is unknown.")
-    return { species, types: data.types as PokemonType[], ability: ability ?? "", item: item ?? "", teraType, moves, original: text, notes, stats }
+    return { species, types: data.types as PokemonType[], ability: ability ?? "", item: item ?? "", teraType, shiny: set.shiny, moves, original: text, notes, stats }
   })
 }
 
 export function parseOpponents(text: string): TeamSet[] {
   const trimmed = text.trim()
   if (!trimmed) return []
-  const isPaste = /^(?:[-~]\s|Ability:|Tera Type:|EVs:|IVs:|Level:)/im.test(trimmed) || trimmed.includes("@")
+  const isPaste = /^(?:[-~]\s|Ability:|Tera Type:|Shiny:|EVs:|IVs:|Level:)/im.test(trimmed) || trimmed.includes("@")
   return parseTeam(
     isPaste
       ? trimmed

@@ -1,3 +1,7 @@
+<ng-template #teamSprite let-member>
+  <app-battle-sprite [name]="member.species" [animated]="false" [shiny]="member.shiny ?? false" [decorative]="true" />
+</ng-template>
+
 <div class="smith-app" [class.live-mode]="tab() === 'live'">
   <header class="topbar" [attr.inert]="tab() === 'live' ? '' : null" [attr.aria-hidden]="tab() === 'live' ? true : null">
     <a class="brand" routerLink="/" aria-label="Pokesmith home"
@@ -60,7 +64,7 @@
           <div class="team-strip" aria-label="Select a Pokémon" [attr.inert]="tab() === 'live' ? '' : null" [attr.aria-hidden]="tab() === 'live' ? true : null">
             @for (member of team(); track $index; let index = $index) {
               <button class="team-slot" [class.selected]="(tab() === 'overview' || tab() === 'coverage') && selected() === index" [attr.aria-pressed]="(tab() === 'overview' || tab() === 'coverage') && selected() === index" (click)="select(index)">
-                <img [src]="sprite(member.species)" alt="" (error)="$any($event.target).style.visibility = 'hidden'" /><strong>{{ member.species }}</strong
+                <ng-container *ngTemplateOutlet="teamSprite; context: { $implicit: member }" /><strong>{{ member.species }}</strong
                 ><span>
                   @for (type of effectiveTypes(member, teraIndex() === index); track type) {
                     <i [class]="badge(type)">{{ type }}</i>
@@ -127,7 +131,7 @@
                 <div class="opponent-roster" aria-label="Opposing team">
                   @for (enemy of enemies(); track enemy.species; let index = $index) {
                     <div class="opponent-chip">
-                      <img [src]="sprite(enemy.species)" alt="" />
+                      <ng-container *ngTemplateOutlet="teamSprite; context: { $implicit: enemy }" />
                       <div>
                         <strong>{{ enemy.species }}</strong
                         ><small [class.pending]="usageLoading().includes(enemy.species)">{{
@@ -208,7 +212,7 @@
                     @for (enemy of enemies(); track enemy.species; let index = $index) {
                       <article class="enemy-card">
                         <div class="enemy-heading">
-                          <img [src]="sprite(enemy.species)" alt="" />
+                          <ng-container *ngTemplateOutlet="teamSprite; context: { $implicit: enemy }" />
                           <div>
                             <h3>{{ enemy.species }}</h3>
                             <small>{{ enemy.estimated ? "Estimated fields · editable" : enemy.moves.length ? "Supplied set" : "Moves unknown" }}</small>
@@ -289,7 +293,7 @@
                       <details class="role-card">
                         <summary>
                           <span class="role-pokemon"
-                            ><img [src]="sprite(member.set.species)" alt="" /><strong>{{ member.set.species }}</strong
+                            ><ng-container *ngTemplateOutlet="teamSprite; context: { $implicit: member.set }" /><strong>{{ member.set.species }}</strong
                             ><small>Base Spe {{ member.baseSpeed }}</small></span
                           >
                           <span class="role-chips">
@@ -368,7 +372,7 @@
                               <div class="plan-pair">
                                 @for (index of plan.leads; track index) {
                                   <span
-                                    ><img [src]="sprite(team()[index].species)" alt="" /><strong>{{ team()[index].species }}</strong>
+                                    ><ng-container *ngTemplateOutlet="teamSprite; context: { $implicit: team()[index] }" /><strong>{{ team()[index].species }}</strong>
                                     @if (teraIndex() === index) {
                                       <small>Tera {{ team()[index].teraType }}</small>
                                     }
@@ -381,7 +385,7 @@
                               <div class="plan-pair">
                                 @for (index of plan.back; track index) {
                                   <span
-                                    ><img [src]="sprite(team()[index].species)" alt="" /><strong>{{ team()[index].species }}</strong>
+                                    ><ng-container *ngTemplateOutlet="teamSprite; context: { $implicit: team()[index] }" /><strong>{{ team()[index].species }}</strong>
                                     @if (teraIndex() === index) {
                                       <small>Tera {{ team()[index].teraType }}</small>
                                     }
@@ -530,7 +534,7 @@
                             <th scope="col" class="own-team-heading">YOUR TEAM <span aria-hidden="true">↓</span><small>OPPONENTS →</small></th>
                             @for (enemy of enemies(); track enemy.species) {
                               <th scope="col">
-                                <img [src]="sprite(enemy.species)" alt="" /><strong>{{ enemy.species }}</strong
+                                <ng-container *ngTemplateOutlet="teamSprite; context: { $implicit: enemy }" /><strong>{{ enemy.species }}</strong
                                 ><small>{{ usageLoading().includes(enemy.species) ? "Loading…" : enemy.estimated ? "Estimated set" : enemy.moves.length ? "Entered set" : "Moves unknown" }}</small>
                               </th>
                             }
@@ -540,7 +544,7 @@
                           @for (row of matchupRows(); track $index; let rowIndex = $index) {
                             <tr>
                               <th scope="row">
-                                <img [src]="sprite(row.pokemon.species)" alt="" /><strong>{{ row.pokemon.species }}</strong>
+                                <ng-container *ngTemplateOutlet="teamSprite; context: { $implicit: row.pokemon }" /><strong>{{ row.pokemon.species }}</strong>
                                 @if (teraIndex() === rowIndex) {
                                   <small class="tera-label">✧ Tera {{ row.pokemon.teraType }}</small>
                                 }

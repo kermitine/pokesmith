@@ -19,4 +19,23 @@ describe("battle sprite asset selection", () => {
     expect(battleSpriteSources("Unknown Form")).toEqual(["assets/sprites/pokemon-home/Unknown%20Form.webp"])
     expect(battleSpriteSources("Garchomp", true, false)).toEqual(["assets/sprites/pokemon-home/Garchomp.webp"])
   })
+  it("tries shiny battle animations for the correct side before stills and normal sprites", () => {
+    expect(battleSpriteSources("Heatran", false, true, true)[0]).toContain("/ani-shiny/heatran.gif")
+    const sources = battleSpriteSources("Charizard", true, true, true)
+    expect(sources[0]).toContain("/ani-back-shiny/charizard.gif")
+    expect(sources[1]).toContain("/ani-shiny/charizard.gif")
+    expect(sources[2]).toContain("/home-shiny/charizard.png")
+    expect(sources.at(-1)).toBe("assets/sprites/pokemon-home/Charizard.webp")
+  })
+  it("uses only still assets for shinies when motion is disabled", () => {
+    expect(battleSpriteSources("Regieleki", true, false, true)).toEqual([
+      "https://play.pokemonshowdown.com/sprites/home-shiny/regieleki.png",
+      "https://play.pokemonshowdown.com/sprites/dex-shiny/regieleki.png",
+      "https://play.pokemonshowdown.com/sprites/gen5-shiny/regieleki.png",
+      "assets/sprites/pokemon-home/Regieleki.webp"
+    ])
+  })
+  it("looks for shiny stills specific to newer Mega forms without indexed animations", () => {
+    expect(battleSpriteSources("Heatran-Mega", false, true, true)).toContain("https://play.pokemonshowdown.com/sprites/dex-shiny/heatran-mega.png")
+  })
 })

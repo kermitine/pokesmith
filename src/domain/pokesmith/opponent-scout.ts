@@ -15,7 +15,7 @@ export function applyCommonSet(enemy: TeamSet, summary: UsageSummary): TeamSet {
   const item = knownSet.item || summary.items.find(choice => getItemData(choice.name))?.name || ""
   const set = parseTeam(`${enemy.species}${item ? ` @ ${item}` : ""}\n${ability ? `Ability: ${ability}\n` : ""}${enemy.teraType ? `Tera Type: ${enemy.teraType}\n` : ""}${moves.map(move => `- ${move}`).join("\n")}`)[0]
   const estimated = !knownSet.moves.length || (!knownSet.ability && !!ability) || (!knownSet.item && !!item)
-  return { ...set, stats: enemy.stats, original: enemy.original, estimated, knownSet: estimated ? knownSet : undefined }
+  return { ...set, shiny: enemy.shiny, stats: enemy.stats, original: enemy.original, estimated, knownSet: estimated ? knownSet : undefined }
 }
 
 export function restoreKnownSet(enemy: TeamSet): TeamSet {
@@ -36,5 +36,5 @@ export function editOpponentSet(enemy: TeamSet, field: "ability" | "item" | "mov
   const updated = parseTeam(`${enemy.species}${item ? ` @ ${item}` : ""}\n${ability ? `Ability: ${ability}\n` : ""}${enemy.teraType ? `Tera Type: ${enemy.teraType}\n` : ""}${moves.map(move => `- ${move}`).join("\n")}`)[0]
   const knownSet = { ...(enemy.knownSet ?? { ability: enemy.ability, item: enemy.item, moves: enemy.moves }), [field]: updated[field] }
   const estimated = (!knownSet.ability && !!updated.ability) || (!knownSet.item && !!updated.item) || (!knownSet.moves.length && !!updated.moves.length)
-  return { ...updated, stats: enemy.stats, original: enemy.original, estimated, knownSet: estimated ? knownSet : undefined }
+  return { ...updated, shiny: enemy.shiny, stats: enemy.stats, original: enemy.original, estimated, knownSet: estimated ? knownSet : undefined }
 }

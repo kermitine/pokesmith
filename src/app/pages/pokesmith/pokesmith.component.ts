@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from "@angular/common"
 import { afterNextRender, Component, computed, signal } from "@angular/core"
 import { FormsModule } from "@angular/forms"
 import { RouterLink } from "@angular/router"
@@ -6,6 +7,7 @@ import { applyCommonSet, editOpponentSet, restoreKnownSet } from "../../../domai
 import { MatchupCell, teamMatchups } from "../../../domain/pokesmith/team-matchup"
 import { analyzeTeamStrategy, evidenceLabel } from "../../../domain/pokesmith/team-strategy"
 import { recommendBring } from "../../../domain/pokesmith/bring-plan"
+import { BattleSpriteComponent } from "./battle-sprite.component"
 import { LiveBattleComponent } from "./live-battle.component"
 import {
   ALL_SPECIES,
@@ -36,7 +38,7 @@ interface UsageFormat {
 
 @Component({
   selector: "app-pokesmith",
-  imports: [FormsModule, RouterLink, LiveBattleComponent],
+  imports: [FormsModule, NgTemplateOutlet, RouterLink, BattleSpriteComponent, LiveBattleComponent],
   templateUrl: "./pokesmith.component.html"
 })
 export class PokesmithComponent {

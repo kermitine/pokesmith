@@ -51,6 +51,7 @@
                   </h3>
                   <div class="zone-cards" [style.--reserve-slots]="zone.id === 'reserve' ? (members.length || 1) : null">
                     @for (name of members; track name) {
+                      @let shiny = originalSet(side.id, name).shiny ?? false;
                       <article
                         class="battle-card"
                         cdkDrag
@@ -62,7 +63,7 @@
                         title="Drag the card to reposition">
                         <div class="battle-card-heading">
                           @if (zone.id === "bench" || zone.id === "reserve") {
-                            <img [src]="sprite(displayName(side.id, name))" alt="" />
+                            <app-battle-sprite [name]="displayName(side.id, name)" [animated]="false" [shiny]="shiny" [decorative]="true" />
                           }
                           <div>
                             <strong [title]="displayName(side.id, name)">{{ displayName(side.id, name) }}</strong
@@ -78,7 +79,7 @@
                         </div>
                         @if ((zone.id === "left" || zone.id === "right") && open()) {
                           <div class="battle-portrait" [class.mega-portrait]="isMega(side.id, name)">
-                            <app-battle-sprite [name]="displayName(side.id, name)" [back]="side.id === 'own'" [animated]="animations() && state(side.id, name).hp > 0" />
+                            <app-battle-sprite class="battle-render" [name]="displayName(side.id, name)" [back]="side.id === 'own'" [animated]="animations() && state(side.id, name).hp > 0" [shiny]="shiny" />
                           </div>
                         }
                         <label class="card-hp"

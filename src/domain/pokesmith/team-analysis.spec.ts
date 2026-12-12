@@ -76,6 +76,14 @@ describe("Showdown import to matchup analysis", () => {
     expect(parseOpponents("Garchomp, Rotom-Wash\nIncineroar")).toHaveLength(3)
     expect(parseOpponents("Garchomp\n- Earthquake")[0].moves).toEqual(["Earthquake"])
   })
+  it("keeps shiny status even when it is the only exported detail", () => {
+    const opponents = parseOpponents("Regieleki\nShiny: Yes\n\nHeatran\nShiny: No")
+    expect(opponents.map(({ species, shiny }) => ({ species, shiny }))).toEqual([
+      { species: "Regieleki", shiny: true },
+      { species: "Heatran", shiny: false }
+    ])
+    expect(parseTeam("Charizard\nShiny: Yes")[0].shiny).toBe(true)
+  })
   it("checks threats from every supplied opponent when ranking fits", () => {
     const team = parseTeam("Garchomp\n\nRotom-Wash\nAbility: Levitate\n\nScizor")
     const foes = parseOpponents("Incineroar\n- Flare Blitz\n\nGarchomp\n- Earthquake")

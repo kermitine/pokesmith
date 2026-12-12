@@ -115,12 +115,12 @@ describe("parseShowdownText", () => {
     expect(set.evs).toEqual({ hp: 999, spe: 12 })
   })
 
-  it("should read level and IVs while ignoring unsupported fields and unknown lines", () => {
+  it("should read level, shiny status and IVs while ignoring unknown lines", () => {
     const text = "Pikachu @ Light Ball\nLevel: 50\nShiny: Yes\nIVs: 0 Atk\nSomething weird\n- Thunderbolt"
 
     const [set] = parseShowdownText(text).pokemon
 
-    expect(set).toEqual({ species: "Pikachu", item: "Light Ball", level: 50, ivs: { atk: 0 }, moves: ["Thunderbolt"] })
+    expect(set).toEqual({ species: "Pikachu", item: "Light Ball", level: 50, shiny: true, ivs: { atk: 0 }, moves: ["Thunderbolt"] })
   })
 
   it("should return an empty team for an empty text", () => {

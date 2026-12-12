@@ -5,19 +5,25 @@ import { battleSpriteSources } from "../../../domain/pokesmith/battle-sprites"
   selector: "app-battle-sprite",
   template: `
     @if (source(); as src) {
-      <img [src]="src" [alt]="name()" decoding="async" draggable="false" referrerpolicy="no-referrer" (error)="onError($event)" />
-    } @else {
+      <img [src]="src" [alt]="alt()" decoding="async" draggable="false" referrerpolicy="no-referrer" (error)="onError($event)" />
+    } @else if (!decorative()) {
       <span class="sprite-unavailable" aria-label="Sprite unavailable">{{ name().slice(0, 2) }}</span>
     }
   `,
-  host: { class: "battle-render" }
+  styles: [":host(:not(.battle-render)) { display: contents; }"]
 })
 export class BattleSpriteComponent {
   name = input.required<string>()
   back = input(false)
   animated = input(true)
+  shiny = input(false)
+  decorative = input(false)
   private failed = signal<string[]>([])
-  source = computed(() => battleSpriteSources(this.name(), this.back(), this.animated()).find(src => !this.failed().includes(src)))
+  alt = computed(() => {
+    if (this.decorative()) return ""
+    return this.shiny() ? `Shiny ${this.name()}` : this.name()
+  })
+  source = computed(() => battleSpriteSources(this.name(), this.back(), this.animated(), this.shiny()).find(src => !this.failed().includes(src)))
   onError(event: Event): void {
     const image = event.target as HTMLImageElement
     const src = this.source()

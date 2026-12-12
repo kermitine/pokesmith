@@ -370,9 +370,6 @@ export class LiveBattleComponent {
     const layout = this.layout(side)
     return layout.active[0] === name ? "left" : layout.active[1] === name ? "right" : layout.bench.includes(name) ? "bench" : "reserve"
   }
-  sprite(name: string): string {
-    return `assets/sprites/pokemon-home/${encodeURIComponent(name === "Type: Null" ? "Type-Null" : name)}.webp`
-  }
   setState(side: BattleSide, name: string, patch: Partial<CombatState>): void {
     if (patch.hp !== undefined) patch = { ...patch, hp: Math.max(0, Math.min(100, Number(patch.hp) || 0)) }
     const signal = side === "own" ? this.ownState : this.enemyState
