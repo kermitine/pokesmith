@@ -61,7 +61,7 @@ npm run build
 node scripts/pokesmith-cli.mjs preview
 ```
 
-The preview command serves the production build and usage API together on port 5173. Set `PORT` to use another preview port. Team analysis works without external API requests. Imported team text is saved in this browser's local storage; Clear removes it.
+The preview command serves the production build and usage API together on port 5173. Set `PORT` to use another preview port. Team analysis works without external API requests. Analyzing a team saves it in this browser and restores it on the next visit. Use **Recent teams** to switch between your eight most recently used teams and **Clear team** to remove the current team.
 
 ## Opponent scouting
 

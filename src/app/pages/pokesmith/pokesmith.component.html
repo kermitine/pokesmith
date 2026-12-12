@@ -29,13 +29,25 @@
           <span class="count">{{ team().length }}/6</span>
         </div>
         <p class="muted">Showdown → Teambuilder → Import/Export</p>
+        @if (recentTeams().length) {
+          <label class="field-label" for="recent-teams">Recent teams</label>
+          <select id="recent-teams" [ngModel]="activeRecentTeam()" (ngModelChange)="analyze($event)">
+            <option [ngValue]="''" disabled>Choose a team</option>
+            @for (team of recentTeams(); track team.paste) {
+              <option [ngValue]="team.paste">{{ team.name }}</option>
+            }
+          </select>
+        }
         <label class="field-label" for="team-paste">Paste your team</label>
         <textarea id="team-paste" [(ngModel)]="pasteText" spellcheck="false" placeholder="Incineroar @ Safety Goggles&#10;Ability: Intimidate&#10;Tera Type: Grass&#10;- Fake Out&#10;- Flare Blitz&#10;- Knock Off&#10;- Parting Shot"></textarea>
         @if (error()) {
           <p class="error-message" role="alert">{{ error() }}</p>
         }
         <button class="primary-button" (click)="analyze()">Analyze team <span aria-hidden="true">↗</span></button>
-        <div class="import-actions"><button class="text-button" (click)="example()">Load example team</button><button class="text-button subtle" (click)="clear()">Clear</button></div>
+        @if (notice()) {
+          <p class="save-note" role="status">{{ notice() }}</p>
+        }
+        <div class="import-actions"><button class="text-button" (click)="example()">Load example team</button><button class="text-button subtle" (click)="clear()">Clear team</button></div>
         <div class="divider"></div>
         <div class="side-note">
           <span aria-hidden="true">⌘</span>
@@ -45,9 +57,6 @@
           <span aria-hidden="true">◈</span>
           <p>Typing analysis uses the imported roster. It doesn’t validate regulation legality.</p>
         </div>
-        @if (team().length) {
-          <p class="save-note" role="status">{{ notice() }}</p>
-        }
       </aside>
 
       <section class="analysis-area" aria-label="Team analysis">

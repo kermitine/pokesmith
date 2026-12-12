@@ -3,6 +3,7 @@ import { afterNextRender, Component, computed, signal } from "@angular/core"
 import { FormsModule } from "@angular/forms"
 import { RouterLink } from "@angular/router"
 import { getPokemonData } from "@data/pokemon-data"
+import { parseShowdownText } from "@store/user-data/showdown-text-parser"
 import { applyCommonSet, editOpponentSet, restoreKnownSet } from "../../../domain/pokesmith/opponent-scout"
 import { MatchupCell, teamMatchups } from "../../../domain/pokesmith/team-matchup"
 import { analyzeTeamStrategy, evidenceLabel } from "../../../domain/pokesmith/team-strategy"
@@ -34,6 +35,34 @@ interface UsageFormat {
   name: string
   ratings: string[]
   category?: "in_game" | "showdown"
+}
+
+interface SavedTeams {
+  active: string
+  recent: string[]
+}
+
+const SAVED_TEAMS_KEY = "pokesmith-teams-v2"
+const LEGACY_TEAM_KEY = "pokesmith-team-v1"
+const RECENT_TEAM_LIMIT = 8
+
+function readSavedTeams(): SavedTeams {
+  const stored = localStorage.getItem(SAVED_TEAMS_KEY)
+  if (stored !== null) {
+    try {
+      const data: Partial<SavedTeams> | null = JSON.parse(stored)
+      if (Array.isArray(data?.recent) && typeof data.active === "string") {
+        return {
+          active: data.active,
+          recent: [...new Set(data.recent.filter(paste => typeof paste === "string" && paste.trim()))].slice(0, RECENT_TEAM_LIMIT)
+        }
+      }
+    } catch {
+      // Recover from an unreadable entry using the previous storage key.
+    }
+  }
+  const active = localStorage.getItem(LEGACY_TEAM_KEY) ?? ""
+  return { active, recent: active ? [active] : [] }
 }
 
 @Component({
@@ -82,8 +111,19 @@ export class PokesmithComponent {
   private metaRequest?: Promise<void>
   private pendingUsage = new Map<string, symbol>()
   private scoutRequest = 0
+  private savedTeams = signal<SavedTeams>({ active: "", recent: [] })
 
   current = computed(() => this.team()[this.selected()])
+  recentTeams = computed(() =>
+    this.savedTeams().recent.map(paste => {
+      const { name, pokemon } = parseShowdownText(paste)
+      return { paste, name: name || pokemon.map(set => set.species).join(" / ") || "Imported team" }
+    })
+  )
+  activeRecentTeam = computed(() => {
+    const paste = this.current()?.original ?? ""
+    return this.savedTeams().recent.includes(paste) ? paste : ""
+  })
   options = computed(() => ({ tera: this.teraIndex() === this.selected(), weather: this.weather() }))
   defensive = computed(() => (this.current() ? defense(this.current()!, this.options()) : []))
   weaknesses = computed(() => this.defensive().filter(x => x.multiplier > 1))
@@ -128,21 +168,19 @@ export class PokesmithComponent {
   constructor() {
     afterNextRender(() => {
       try {
-        const saved = localStorage.getItem("pokesmith-team-v1")
-        if (saved) {
-          this.pasteText = saved
-          this.team.set(parseTeam(saved))
-          this.notice.set("Restored your last imported team.")
-        }
+        const saved = readSavedTeams()
+        this.savedTeams.set(saved)
+        if (saved.active) this.analyze(saved.active, "restore")
       } catch {
         /* Storage can be disabled; analysis still works. */
       }
     })
   }
 
-  analyze(): void {
+  analyze(paste = this.pasteText, source: "save" | "restore" | "example" = "save"): void {
+    this.pasteText = paste
     try {
-      const team = parseTeam(this.pasteText)
+      const team = parseTeam(paste)
       this.team.set(team)
       this.selected.set(0)
       this.teraIndex.set(-1)
@@ -150,22 +188,26 @@ export class PokesmithComponent {
       this.planExcluded.set([])
       this.search.set("")
       this.error.set("")
-      this.notice.set(`Imported ${team.length} Pokémon. Select a team member to explore its matchups.`)
-      try {
-        localStorage.setItem("pokesmith-team-v1", this.pasteText)
-      } catch {
-        /* Optional persistence. */
+      if (source === "save") {
+        const saved = this.updateSavedTeams(teams => ({
+          active: paste,
+          recent: [paste, ...teams.recent.filter(previous => previous !== paste)].slice(0, RECENT_TEAM_LIMIT)
+        }))
+        this.notice.set(saved ? "Team saved in this browser." : "Team imported. Browser storage is unavailable.")
+      } else {
+        this.notice.set(source === "restore" ? "Restored your last saved team." : "Example team loaded.")
       }
     } catch (error) {
+      this.notice.set("")
       this.error.set(error instanceof Error ? error.message : "Could not import that team.")
     }
   }
 
   example(): void {
-    this.pasteText = EXAMPLE_TEAM
-    this.analyze()
+    this.analyze(EXAMPLE_TEAM, "example")
   }
   clear(): void {
+    const paste = this.activeRecentTeam() || (!this.team().length ? this.savedTeams().active : "")
     this.pasteText = ""
     this.team.set([])
     this.error.set("")
@@ -174,10 +216,24 @@ export class PokesmithComponent {
     this.selected.set(0)
     this.excluded.set([])
     this.planExcluded.set([])
+    if (paste) {
+      const removed = this.updateSavedTeams(teams => ({
+        active: teams.active === paste ? "" : teams.active,
+        recent: teams.recent.filter(previous => previous !== paste)
+      }))
+      if (!removed) this.notice.set("Team cleared here. Browser storage is unavailable.")
+    }
+  }
+  private updateSavedTeams(update: (teams: SavedTeams) => SavedTeams): boolean {
     try {
-      localStorage.removeItem("pokesmith-team-v1")
+      const teams = update(readSavedTeams())
+      localStorage.setItem(SAVED_TEAMS_KEY, JSON.stringify(teams))
+      localStorage.removeItem(LEGACY_TEAM_KEY)
+      this.savedTeams.set(teams)
+      return true
     } catch {
-      /* Optional persistence. */
+      this.savedTeams.update(update)
+      return false
     }
   }
   select(index: number): void {

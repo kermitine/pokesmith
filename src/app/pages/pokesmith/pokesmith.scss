@@ -707,6 +707,10 @@ body:has(.smith-app) {
     font-weight: 600;
     margin: 0 0 8px;
   }
+  #recent-teams {
+    width: 100%;
+    margin-bottom: 14px;
+  }
   textarea,
   input[type="search"],
   .enemy-fields input,
