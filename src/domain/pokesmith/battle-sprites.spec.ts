@@ -14,6 +14,7 @@ describe("battle sprite asset selection", () => {
   it("keeps a matching local form image after the network fallbacks", () => {
     expect(battleSpriteSources("Charizard-Mega-Y", true).at(-1)).toBe("assets/sprites/pokemon-home/Charizard-Mega-Y.webp")
     expect(battleSpriteSources("Type: Null", false, false)).toEqual(["assets/sprites/pokemon-home/Type-Null.webp"])
+    expect(battleSpriteSources("Flabe\u0301be\u0301", false, false)).toEqual(["assets/sprites/pokemon-home/Flab%C3%A9b%C3%A9.webp"])
   })
   it("does not request unavailable animations or animations when motion is disabled", () => {
     expect(battleSpriteSources("Unknown Form")).toEqual(["assets/sprites/pokemon-home/Unknown%20Form.webp"])

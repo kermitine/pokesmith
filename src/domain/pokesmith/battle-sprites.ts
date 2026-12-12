@@ -10,8 +10,13 @@ const front = new Map(index.ani.map(name => [id(name), name]))
 const back = new Map(index["ani-back"].map(name => [id(name), name]))
 const spriteHost = "https://play.pokemonshowdown.com/sprites"
 
+export function homeSpriteSource(name: string): string {
+  const filename = name === "Type: Null" ? "Type-Null" : name.normalize("NFC")
+  return `assets/sprites/pokemon-home/${encodeURIComponent(filename)}.webp`
+}
+
 export function battleSpriteSources(name: string, backView = false, animated = true, shiny = false): string[] {
-  const still = `assets/sprites/pokemon-home/${encodeURIComponent(name === "Type: Null" ? "Type-Null" : name)}.webp`
+  const still = homeSpriteSource(name)
   if (!animated && !shiny) return [still]
   const key = id(name)
   const frontName = front.get(key)

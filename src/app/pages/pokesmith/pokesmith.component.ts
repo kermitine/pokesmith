@@ -4,6 +4,7 @@ import { FormsModule } from "@angular/forms"
 import { RouterLink } from "@angular/router"
 import { getPokemonData } from "@data/pokemon-data"
 import { parseShowdownText } from "@store/user-data/showdown-text-parser"
+import { homeSpriteSource } from "../../../domain/pokesmith/battle-sprites"
 import { applyCommonSet, editOpponentSet, restoreKnownSet } from "../../../domain/pokesmith/opponent-scout"
 import { MatchupCell, teamMatchups } from "../../../domain/pokesmith/team-matchup"
 import { analyzeTeamStrategy, evidenceLabel } from "../../../domain/pokesmith/team-strategy"
@@ -250,7 +251,7 @@ export class PokesmithComponent {
     this.planExcluded.update(values => (values.includes(index) ? values.filter(v => v !== index) : [...values, index]))
   }
   sprite(name: string): string {
-    return `assets/sprites/pokemon-home/${encodeURIComponent(name === "Type: Null" ? "Type-Null" : name)}.webp`
+    return homeSpriteSource(name)
   }
   badge(type: string): string {
     return `type-${type.toLowerCase()}`
